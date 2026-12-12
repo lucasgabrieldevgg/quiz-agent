@@ -153,6 +153,116 @@
       .chatForm{flex-wrap:wrap}.chatForm .input{flex:1 1 100%;order:-1}
       .chatForm .btn{flex:1}.chatForm .btn-ico{flex:0 0 auto}}
     @media (prefers-reduced-motion: reduce){.msg,.view.active,.toast.show{animation:none}.card:hover{transform:none}}
+  
+    /* ===== animação nível prêmio: giz escrevendo, papel caindo, placar contando =====
+       Assinatura LOUSA: tudo é escrito à mão — título revelado como traço de giz,
+       nota de papel que pousa torta, cartas de questão distribuídas na mesa. */
+    :root{--spring:cubic-bezier(.22,1.35,.36,1)}
+    #chalk-progress{position:fixed;top:0;left:0;right:0;height:4px;z-index:60;pointer-events:none;
+      background:var(--amarelo);transform:scaleX(0);transform-origin:0 50%}
+    #chalk-dust{position:fixed;inset:0;z-index:0;pointer-events:none}
+    .wrap{position:relative;z-index:1}
+    /* hero: os dois quadros assentam na parede, um de cada lado */
+    .hero .panel:first-child{animation:board-in-l .9s var(--ease) backwards}
+    .hero .panel:last-child{animation:board-in-r .9s .14s var(--ease) backwards}
+    @keyframes board-in-l{from{opacity:0;transform:translateX(-42px) rotate(-1.1deg)}to{opacity:1;transform:none}}
+    @keyframes board-in-r{from{opacity:0;transform:translateX(42px) rotate(1.1deg)}to{opacity:1;transform:none}}
+    .pill{animation:stamp-in .6s .55s var(--spring) backwards}
+    @keyframes stamp-in{0%{opacity:0;transform:scale(1.9) rotate(-7deg)}100%{opacity:1;transform:scale(1) rotate(-1.5deg)}}
+    .brand .mark{animation:mark-wiggle 1s .7s var(--spring) backwards;transform-origin:50% 88%}
+    @keyframes mark-wiggle{0%{opacity:0;transform:scale(.4) rotate(-14deg)}55%{opacity:1;transform:scale(1.12) rotate(5deg)}100%{opacity:1;transform:none}}
+    /* título escrito a giz: revelação da esquerda pra direita + sublinhado desenhado */
+    h1{position:relative;animation:chalk-write 1.15s .65s var(--ease) backwards}
+    @keyframes chalk-write{from{clip-path:inset(-12% 102% -22% 0)}to{clip-path:inset(-12% -2% -22% 0)}}
+    h1::after{content:"";position:absolute;left:2px;bottom:-7px;height:5px;width:min(240px,72%);
+      background:var(--amarelo);border-radius:99px 6px 99px 6px;opacity:.9;
+      transform:scaleX(0) rotate(-.6deg);transform-origin:0 50%;
+      animation:chalk-line .75s 1.55s var(--ease) forwards}
+    @keyframes chalk-line{to{transform:scaleX(1) rotate(-.6deg)}}
+    .lead{animation:chalk-fade .8s 1.15s var(--ease) backwards}
+    @keyframes chalk-fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+    /* nota de papel da professora: cai e pousa torta, com sombra dura */
+    .agent{animation:note-drop .85s 1.35s var(--spring) backwards;transition:transform .35s var(--spring),box-shadow .35s var(--ease)}
+    @keyframes note-drop{from{opacity:0;transform:translateY(-34px) rotate(2.6deg) scale(.96)}to{opacity:1;transform:rotate(-.6deg)}}
+    .agent:hover{transform:rotate(0deg) translateY(-3px);box-shadow:5px 7px 0 rgba(0,0,0,.35)}
+    .bot{transition:transform .35s var(--spring)}
+    .agent:hover .bot{transform:rotate(-6deg) scale(1.12)}
+    /* formulário: campos em cascata, rótulo acende no foco */
+    .form>*{animation:chalk-fade .6s var(--ease) backwards}
+    .form>*:nth-child(1){animation-delay:.45s}.form>*:nth-child(2){animation-delay:.55s}
+    .form>*:nth-child(3){animation-delay:.65s}.form>*:nth-child(4){animation-delay:.75s}
+    .form>*:nth-child(5){animation-delay:.85s}.form>*:nth-child(6){animation-delay:.95s}
+    .form>div:focus-within .label,.chatShell .panel>div:focus-within .label{color:#ffe68a}
+    .label{display:inline-block;transition:color .2s var(--ease),transform .3s var(--spring)}
+    .form>div:focus-within .label{transform:rotate(-1.4deg) translateY(-1px)}
+    .input,.select,.textarea{transition:border-color .18s var(--ease),box-shadow .18s var(--ease),transform .25s var(--ease)}
+    .input:focus,.select:focus,.textarea:focus{transform:translateY(-1px)}
+    /* CTA: giz amarelo preenchendo o botão */
+    .btn{position:relative;isolation:isolate;overflow:hidden}
+    .btn::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--giz-fraco);
+      transform:scaleX(0);transform-origin:0 50%;transition:transform .4s var(--ease)}
+    .btn:hover:not(:disabled)::before{transform:scaleX(1)}
+    .form .btn:not(.secondary)::before,.chatForm .btn::before{background:rgba(255,255,255,.45)}
+    .btn:hover:not(:disabled){transform:translateY(-2px) rotate(-.4deg)}
+    .btn:active:not(:disabled){transform:translate(1px,1px) scale(.99)}
+    /* abas: traço de giz que desliza (JS move o .tab-ink) */
+    .tabs{position:relative}
+    .tab{transition:color .2s var(--ease),transform .25s var(--spring)}
+    .tab:hover{transform:translateY(-2px) rotate(-.6deg)}
+    .tab.active{border-bottom-color:transparent}
+    .tab-ink{position:absolute;left:0;bottom:2px;width:100px;height:4px;border-radius:99px;
+      background:var(--amarelo);transform-origin:0 50%;pointer-events:none;
+      transition:transform .5s var(--spring)}
+    /* placar: números pulam quando mudam (JS conta até o valor) */
+    .stat b{transition:transform .3s var(--spring)}
+    .stat b.bump{animation:stat-bump .5s var(--spring)}
+    @keyframes stat-bump{0%{transform:scale(1)}40%{transform:scale(1.28) rotate(-3deg)}100%{transform:scale(1)}}
+    .stat{animation:chalk-fade .7s var(--ease) backwards}
+    .stat:nth-child(1){animation-delay:.15s}.stat:nth-child(2){animation-delay:.25s}
+    .stat:nth-child(3){animation-delay:.35s}.stat:nth-child(4){animation-delay:.45s}
+    /* questões distribuídas como cartas, alternando o giro */
+    .grid .card{animation:card-deal .65s var(--spring) backwards}
+    .grid .card:nth-child(odd){animation-name:card-deal-l}
+    .grid .card:nth-child(1){animation-delay:.05s}.grid .card:nth-child(2){animation-delay:.14s}
+    .grid .card:nth-child(3){animation-delay:.23s}.grid .card:nth-child(4){animation-delay:.32s}
+    .grid .card:nth-child(5){animation-delay:.41s}.grid .card:nth-child(6){animation-delay:.50s}
+    .grid .card:nth-child(7){animation-delay:.59s}.grid .card:nth-child(8){animation-delay:.68s}
+    .grid .card:nth-child(n+9){animation-delay:.77s}
+    @keyframes card-deal{from{opacity:0;transform:translateY(38px) rotate(2.2deg) scale(.96)}to{opacity:1;transform:none}}
+    @keyframes card-deal-l{from{opacity:0;transform:translateY(38px) rotate(-2.2deg) scale(.96)}to{opacity:1;transform:none}}
+    .card{transition:border-color .22s var(--ease),transform .3s var(--spring),box-shadow .3s var(--ease)}
+    .card:hover{transform:translateY(-4px) rotate(-.35deg);box-shadow:0 20px 40px rgba(0,0,0,.5)}
+    .tag{position:relative}
+    .tag::after{content:"";position:absolute;left:0;bottom:-2px;height:3px;width:100%;border-radius:99px;
+      background:var(--amarelo);opacity:.55;transform:scaleX(0);transform-origin:0 50%;
+      transition:transform .45s var(--ease)}
+    .card:hover .tag::after{transform:scaleX(1)}
+    /* correção: carimbo de certo, tremida de errado, explicação desdobra */
+    .feedback.ok{animation:stamp-ok .55s var(--spring)}
+    @keyframes stamp-ok{0%{transform:scale(1.045) rotate(-.7deg)}100%{transform:none}}
+    .feedback.bad{animation:shake-no .45s var(--ease)}
+    @keyframes shake-no{0%,100%{transform:none}25%{transform:translateX(-6px)}55%{transform:translateX(5px)}80%{transform:translateX(-3px)}}
+    .explain.show{animation:explain-unfold .5s var(--ease) backwards}
+    @keyframes explain-unfold{from{opacity:0;transform:translateY(-8px);clip-path:inset(0 0 92% 0)}to{opacity:1;transform:none;clip-path:inset(0 0 0 0)}}
+    .empty{animation:empty-breathe 3.2s ease-in-out infinite}
+    @keyframes empty-breathe{0%,100%{opacity:.82}50%{opacity:1}}
+    /* chat: papel desliza de um lado, giz do outro */
+    .msg.user{animation:msg-paper .5s var(--spring)}
+    @keyframes msg-paper{from{opacity:0;transform:translate(20px,10px) rotate(1.4deg)}to{opacity:1;transform:none}}
+    .msg.ai{animation:msg-chalk .55s var(--ease)}
+    @keyframes msg-chalk{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+    .anexo-chip{animation:note-drop .5s var(--spring) backwards}
+    .toast.show{animation:toast-paper .55s var(--spring)}
+    @keyframes toast-paper{from{opacity:0;transform:translateY(26px) rotate(2deg)}to{opacity:1;transform:none}}
+    .toolbar .btn{transition:background .18s var(--ease),transform .25s var(--spring),border-color .18s var(--ease)}
+    .footer{animation:chalk-fade .9s .4s var(--ease) backwards}
+    @media (prefers-reduced-motion: reduce){
+      #chalk-progress,#chalk-dust{display:none!important}
+      h1::after{transform:scaleX(1) rotate(-.6deg)}
+      .tab-ink{transition:none}
+      .card:hover,.btn:hover:not(:disabled),.agent:hover{transform:none}
+      .agent{transform:rotate(-.6deg)}
+    }
   </style>
 </head>
 <body>
@@ -483,6 +593,93 @@ updateSend();
     var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.1});
     document.querySelectorAll('.hero .panel,.score,.toolbar').forEach(function(el){el.classList.add('rv');io.observe(el)});
   }catch(e){}})();
+  </script>
+<script>
+  /* camada de animação LOUSA: traço de giz das abas, placar contando,
+     progresso de leitura e poeira de giz. Só transform/opacity;
+     reduced-motion desliga o espetáculo (valores finais direto). */
+  (function(){
+    var reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var hasRaf=!!window.requestAnimationFrame;
+    var raf=hasRaf?requestAnimationFrame.bind(window):function(fn){return setTimeout(function(){fn(performance.now())},16)};
+    /* progresso de leitura: linha de giz amarelo no topo */
+    var bar=document.createElement('div'); bar.id='chalk-progress'; bar.setAttribute('aria-hidden','true');
+    document.body.appendChild(bar);
+    var ticking=false;
+    function paint(){
+      ticking=false;
+      var max=document.documentElement.scrollHeight-innerHeight;
+      bar.style.transform='scaleX('+(max>0?Math.min(1,scrollY/max):0)+')';
+    }
+    addEventListener('scroll',function(){ if(!ticking){ticking=true;raf(paint);} },{passive:true});
+    paint();
+
+    /* traço de giz deslizando entre as abas */
+    var tabs=document.querySelector('.tabs');
+    if(tabs){
+      var ink=document.createElement('span'); ink.className='tab-ink'; ink.setAttribute('aria-hidden','true');
+      tabs.appendChild(ink);
+      var moveInk=function(){
+        var active=tabs.querySelector('.tab.active'); if(!active) return;
+        ink.style.transform='translateX('+active.offsetLeft+'px) scaleX('+(active.offsetWidth/100)+')';
+      };
+      tabs.addEventListener('click',function(){ raf(moveInk); });
+      addEventListener('resize',moveInk);
+      if(document.fonts&&document.fonts.ready) document.fonts.ready.then(moveInk);
+      moveInk();
+    }
+    if(reduce) return;
+
+    /* placar contando: observa os números e anima do valor antigo ao novo */
+    document.querySelectorAll('.stat b').forEach(function(el){
+      var shown=parseInt(el.textContent,10)||0, animating=false;
+      new MutationObserver(function(){
+        if(animating) return;
+        var raw=el.textContent, pct=/%$/.test(raw), target=parseInt(raw,10)||0;
+        if(target===shown) return;
+        if(!hasRaf){ shown=target; return; } /* sem rAF, valor final direto */
+        var from=shown; shown=target; animating=true;
+        el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+        var t0=performance.now(), dur=650;
+        (function step(now){
+          var k=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-k,3);
+          el.textContent=Math.round(from+(target-from)*e)+(pct?'%':'');
+          if(k<1) raf(step);
+          else { el.textContent=target+(pct?'%':''); animating=false; }
+        })(t0);
+      }).observe(el,{childList:true,characterData:true,subtree:true});
+    });
+
+    /* poeira de giz flutuando (canvas leve, pausa fora da aba) */
+    var cv=document.createElement('canvas'); cv.id='chalk-dust'; cv.setAttribute('aria-hidden','true');
+    document.body.appendChild(cv);
+    var ctx=cv.getContext&&cv.getContext('2d'), W=0,H=0, parts=[], last=0;
+    if(!ctx) return;
+    function size(){ W=cv.width=innerWidth; H=cv.height=innerHeight; }
+    size(); addEventListener('resize',size);
+    function spawn(seed){
+      return {x:seed?Math.random()*W:-8, y:Math.random()*H, r:.7+Math.random()*1.6,
+        vx:6+Math.random()*16, sway:8+Math.random()*20, ph:Math.random()*6.28,
+        life:0, ttl:9+Math.random()*9, a:.05+Math.random()*.13};
+    }
+    for(var i=0;i<20;i++) parts.push(spawn(true));
+    function frame(now){
+      raf(frame);
+      if(document.hidden){ last=now; return; }
+      var dt=Math.min(.05,(now-last)/1000||.016); last=now;
+      ctx.clearRect(0,0,W,H);
+      for(var j=0;j<parts.length;j++){
+        var p=parts[j]; p.life+=dt; p.x+=p.vx*dt; p.ph+=dt*.7;
+        if(p.x>W+10||p.life>p.ttl) parts[j]=p=spawn(false);
+        var fade=Math.min(1,p.life/1.4)*Math.min(1,(p.ttl-p.life)/1.8);
+        ctx.beginPath();
+        ctx.arc(p.x,p.y+Math.sin(p.ph)*p.sway*.3,p.r,0,6.2832);
+        ctx.fillStyle='rgba(242,239,228,'+(p.a*fade).toFixed(3)+')';
+        ctx.fill();
+      }
+    }
+    raf(frame);
+  })();
   </script>
 </body>
 </html>
