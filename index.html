@@ -115,6 +115,44 @@
     .rv{opacity:0;transform:translateY(14px)}
     .rv.in{opacity:1;transform:none;transition:opacity .5s ease,transform .5s cubic-bezier(.22,.61,.36,1)}
     @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}.rv{opacity:1;transform:none}}
+
+    /* ===== refinamento UX: foco visível, toque ≥44px, ritmo, estados ===== */
+    :root{--ease:cubic-bezier(.22,1,.36,1)}
+    html{scroll-padding-top:20px}
+    ::selection{background:var(--amarelo);color:#332a12}
+    .wrap{padding-top:44px}
+    h1{letter-spacing:-.01em;text-wrap:balance}
+    .lead{max-width:56ch}
+    .panel{padding:30px}
+    .input,.select,.textarea{min-height:50px;transition:border-color .18s var(--ease),box-shadow .18s var(--ease)}
+    .input:focus,.select:focus,.textarea:focus{box-shadow:0 0 0 3px rgba(255,217,94,.35)}
+    .input::placeholder,.textarea::placeholder{color:var(--giz-suave);opacity:1}
+    :focus-visible{outline:3px solid var(--amarelo);outline-offset:2px}
+    .btn{min-height:50px;transition:background .18s var(--ease),transform .12s var(--ease),border-color .18s var(--ease)}
+    .btn:active:not(:disabled){transform:translate(1px,1px) scale(.99)}
+    .btn:disabled{opacity:.55}
+    .tab{min-height:48px;transition:color .18s var(--ease),border-color .18s var(--ease)}
+    .toolbar .btn,.miniActions .btn{min-height:46px}
+    .btn-ico{min-width:50px;min-height:50px}
+    .checkweb{min-height:44px}
+    .checkweb input{width:20px;height:20px;flex:none}
+    .card{transition:border-color .22s var(--ease),transform .22s var(--ease)}
+    .card:hover{border-color:var(--moldura-escura);transform:translateY(-2px)}
+    .grid{gap:18px}
+    .feedback{transition:background .25s var(--ease),border-color .25s var(--ease),color .25s var(--ease)}
+    .msg{animation:msg-in .3s var(--ease)}
+    @keyframes msg-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+    .view.active{animation:view-in .3s var(--ease)}
+    @keyframes view-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    .toast.show{animation:toast-in .3s var(--ease)}
+    @keyframes toast-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+    .anexo-chip button{min-width:38px;min-height:38px;border-radius:6px}
+    .footer{max-width:68ch;margin-left:auto;margin-right:auto;line-height:1.6}
+    .empty{line-height:1.4}
+    @media(max-width:540px){.wrap{padding:22px 12px 48px}.panel{padding:20px 16px}
+      .chatForm{flex-wrap:wrap}.chatForm .input{flex:1 1 100%;order:-1}
+      .chatForm .btn{flex:1}.chatForm .btn-ico{flex:0 0 auto}}
+    @media (prefers-reduced-motion: reduce){.msg,.view.active,.toast.show{animation:none}.card:hover{transform:none}}
   </style>
 </head>
 <body>
@@ -133,15 +171,15 @@
       <div class="panel">
         <form class="form" id="agentForm">
           <div>
-            <div class="label">Categoria/tema do quiz</div>
+            <label class="label" for="categoria">Categoria/tema do quiz</label>
             <input class="input" id="categoria" placeholder="Ex.: divisores, álgebra, história do Brasil, inglês, ciências..." />
           </div>
           <div class="row">
-            <div><div class="label">Quantidade</div><select class="select" id="quantidade"><option>3</option><option selected>6</option><option>8</option><option>10</option></select></div>
-            <div><div class="label">Nível</div><select class="select" id="nivel"><option>fácil</option><option selected>médio</option><option>difícil</option></select></div>
+            <div><label class="label" for="quantidade">Quantidade</label><select class="select" id="quantidade"><option>3</option><option selected>6</option><option>8</option><option>10</option></select></div>
+            <div><label class="label" for="nivel">Nível</label><select class="select" id="nivel"><option>fácil</option><option selected>médio</option><option>difícil</option></select></div>
           </div>
           <div>
-            <div class="label">Instruções extras para o agente</div>
+            <label class="label" for="instrucoes">Instruções extras para o agente</label>
             <textarea class="textarea" id="instrucoes" placeholder="Ex.: faça perguntas curtas, aceite respostas equivalentes, explique passo a passo..."></textarea>
           </div>
           <label class="checkweb"><input type="checkbox" id="pesquisarQuiz" /> 🌐 pesquisar na web antes de gerar (fontes públicas grátis)</label>
@@ -152,11 +190,11 @@
     </section>
 
     <div class="tabs" role="tablist">
-      <button class="tab active" id="tabQuiz" type="button">Criar Quiz</button>
-      <button class="tab" id="tabChat" type="button">Conversar com IA</button>
+      <button class="tab active" id="tabQuiz" type="button" role="tab" aria-selected="true" aria-controls="quizView">Criar Quiz</button>
+      <button class="tab" id="tabChat" type="button" role="tab" aria-selected="false" aria-controls="chatView">Conversar com IA</button>
     </div>
 
-    <section id="quizView" class="view active">
+    <section id="quizView" class="view active" role="tabpanel" aria-labelledby="tabQuiz">
     <section class="score" aria-label="Pontuação">
       <div class="stat"><b id="okCount">0</b><span>certas</span></div>
       <div class="stat"><b id="answeredCount">0</b><span>respondidas</span></div>
@@ -173,14 +211,14 @@
     <section id="quiz" class="grid"><div class="empty">Digite uma categoria e clique em <b>Gerar quiz com IA</b>.</div></section>
     </section>
 
-    <section id="chatView" class="view">
+    <section id="chatView" class="view" role="tabpanel" aria-labelledby="tabChat">
       <div class="chatShell">
         <div class="panel">
           <h2 style="margin-top:0">Personalizar a IA</h2>
-          <div class="label">Seu nome / como quer ser chamado</div>
+          <label class="label" for="userName">Seu nome / como quer ser chamado</label>
           <input class="input" id="userName" placeholder="Ex.: Luke" />
           <div class="memoryBox">
-            <div class="label">O que a IA deve lembrar neste navegador?</div>
+            <label class="label" for="memory">O que a IA deve lembrar neste navegador?</label>
             <textarea class="textarea" id="memory" placeholder="Ex.: eu gosto de explicações simples; estou aprendendo álgebra; prefiro exemplos curtos..."></textarea>
             <div class="hintText">Essa memória fica salva só no seu navegador com localStorage. Ela ajuda a IA a responder de um jeito mais parecido com você.</div>
           </div>
@@ -190,12 +228,12 @@
           </div>
         </div>
         <div class="panel chatBox">
-          <div class="messages" id="messages"></div>
+          <div class="messages" id="messages" aria-live="polite" aria-label="Conversa com a IA"></div>
           <div id="anexosBox"></div>
           <form class="chatForm" id="chatForm">
-            <button class="btn secondary btn-ico" id="btnAnexo" type="button" title="Anexar arquivo (txt, md, csv, json, pdf)">📎</button>
-            <input class="input" id="chatInput" placeholder="Converse com a IA... Ex.: me explica fatoração de um jeito fácil" autocomplete="off" />
-            <button class="btn secondary btn-ico" id="btnWeb" type="button" title="Pesquisar na web antes de responder esta mensagem">🌐</button>
+            <button class="btn secondary btn-ico" id="btnAnexo" type="button" aria-label="Anexar arquivo" title="Anexar arquivo (txt, md, csv, json, pdf)">📎</button>
+            <input class="input" id="chatInput" aria-label="Mensagem para a IA" placeholder="Converse com a IA... Ex.: me explica fatoração de um jeito fácil" autocomplete="off" />
+            <button class="btn secondary btn-ico" id="btnWeb" type="button" aria-label="Pesquisar na web antes de responder" aria-pressed="false" title="Pesquisar na web antes de responder esta mensagem">🌐</button>
             <button class="btn" id="sendChat" type="submit" disabled>Enviar</button>
             <input type="file" id="fileInput" hidden multiple accept=".txt,.md,.csv,.json,.pdf,text/plain,application/pdf" />
           </form>
@@ -206,7 +244,7 @@
 
     <p class="footer">Segurança: chaves de API ficam no backend da Vercel, não no navegador. IA grátis com limite de 40 usos/dia por pessoa.</p>
   </main>
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -235,8 +273,8 @@ function renderQuiz(list){
     <article class="card" data-id="${escapeHtml(q.id)}">
       <span class="tag">${i+1}. ${escapeHtml(q.categoria)}</span>
       <div class="q">${escapeHtml(q.enunciado)}</div>
-      <input class="input answer" id="ans-${escapeHtml(q.id)}" placeholder="Digite sua resposta livremente..." autocomplete="off" />
-      <div class="feedback" id="fb-${escapeHtml(q.id)}">Aguardando resposta.</div>
+      <input class="input answer" id="ans-${escapeHtml(q.id)}" aria-label="Sua resposta para a questão ${i+1}" placeholder="Digite sua resposta livremente..." autocomplete="off" />
+      <div class="feedback" id="fb-${escapeHtml(q.id)}" aria-live="polite">Aguardando resposta.</div>
       <div class="miniActions">
         <button class="btn secondary" type="button" onclick="checkOne('${escapeHtml(q.id)}')">Corrigir com IA</button>
         <button class="btn secondary" type="button" onclick="showHint('${escapeHtml(q.id)}')">Dica</button>
@@ -296,6 +334,7 @@ function localMathCheck(q, a){
 function switchTab(which){
   const quiz = which === 'quiz';
   $('tabQuiz').classList.toggle('active', quiz); $('tabChat').classList.toggle('active', !quiz);
+  $('tabQuiz').setAttribute('aria-selected', quiz); $('tabChat').setAttribute('aria-selected', !quiz);
   $('quizView').classList.toggle('active', quiz); $('chatView').classList.toggle('active', !quiz);
 }
 function loadMemory(){
@@ -346,7 +385,7 @@ async function sendChat(text){
   }catch(e){
     chatMessages.push({role:'assistant', content:'Desculpa, tive um problema para responder agora. Tenta de novo em alguns segundos. Detalhe: '+e.message});
     renderMessages();
-  }finally{ setBusy(btn,false,'Enviar'); updateSend(); if(webChat){ webChat=false; $('btnWeb').classList.remove('on'); } }
+  }finally{ setBusy(btn,false,'Enviar'); updateSend(); if(webChat){ webChat=false; $('btnWeb').classList.remove('on'); $('btnWeb').setAttribute('aria-pressed','false'); } }
 }
 
 // ===================== 📎 ANEXOS + 🌐 WEB (composer do chat) =====================
@@ -358,7 +397,7 @@ function updateSend(){
   $('sendChat').disabled = !tem;
 }
 function renderAnexos(){
-  $('anexosBox').innerHTML = anexosPendentes.map((a,i)=>`<div class="anexo-chip">📎 <b title="${escapeHtml(a.nome)}">${escapeHtml(a.nome)}</b> <small>${a.chars.toLocaleString('pt-BR')} car.${a.truncado?' · truncado':''}</small><button type="button" title="Baixar como .txt" data-baixar="${i}">⬇</button><button type="button" title="Remover anexo" data-remover="${i}">✖</button></div>`).join('');
+  $('anexosBox').innerHTML = anexosPendentes.map((a,i)=>`<div class="anexo-chip">📎 <b title="${escapeHtml(a.nome)}">${escapeHtml(a.nome)}</b> <small>${a.chars.toLocaleString('pt-BR')} car.${a.truncado?' · truncado':''}</small><button type="button" title="Baixar como .txt" aria-label="Baixar anexo como .txt" data-baixar="${i}">⬇</button><button type="button" title="Remover anexo" aria-label="Remover anexo" data-remover="${i}">✖</button></div>`).join('');
   $('anexosBox').querySelectorAll('[data-remover]').forEach(b=>b.onclick=()=>{ anexosPendentes.splice(+b.dataset.remover,1); renderAnexos(); updateSend(); });
   $('anexosBox').querySelectorAll('[data-baixar]').forEach(b=>b.onclick=()=>baixarAnexo(+b.dataset.baixar));
   updateSend();
@@ -419,7 +458,7 @@ async function processarFiles(files){
 }
 $('btnAnexo').onclick=()=>$('fileInput').click();
 $('fileInput').onchange=e=>{ const fs=[...e.target.files]; e.target.value=''; if(fs.length) processarFiles(fs); };
-$('btnWeb').onclick=()=>{ webChat=!webChat; $('btnWeb').classList.toggle('on', webChat); };
+$('btnWeb').onclick=()=>{ webChat=!webChat; $('btnWeb').classList.toggle('on', webChat); $('btnWeb').setAttribute('aria-pressed', webChat); };
 $('chatInput').addEventListener('input', updateSend);
 
 $('agentForm').addEventListener('submit', e=>{ e.preventDefault(); generateQuiz({categoria:$('categoria').value, quantidade:Number($('quantidade').value), nivel:$('nivel').value, instrucoes:$('instrucoes').value}); });
