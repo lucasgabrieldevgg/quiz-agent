@@ -1,12 +1,6 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script>/* mobile motion: hold entrance animations until first paint so they
-   are not spent while the phone is still loading fonts/layout */
-document.documentElement.classList.add('m-anim');
-setTimeout(function(){document.documentElement.classList.add('m-go')},1600);
-if(window.requestAnimationFrame)requestAnimationFrame(function(){requestAnimationFrame(function(){
-  document.documentElement.classList.add('m-go')})});</script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Quiz na Lousa — agente de estudos</title>
@@ -271,10 +265,11 @@ if(window.requestAnimationFrame)requestAnimationFrame(function(){requestAnimatio
     }
   
 /* ===== mobile motion fix + relaxing sounds (universal layer) =====
-   Entrance animations used to start during load and finish before the
-   phone showed the page, so everything looked static. They now wait for
-   the first paint (.m-go, added by the head script; no-JS = normal). */
-.m-anim:not(.m-go) *, .m-anim:not(.m-go) *::before, .m-anim:not(.m-go) *::after{animation-play-state:paused!important}
+   Causa raiz do congelamento (2026-12-12): o gate universal de pausa
+   segurava TODAS as animações até um rAF/timer liberar; se isso
+   falhasse/estrangulasse no webview, os loops congelavam p/ sempre.
+   Gate removido: entradas usam só animation-delay CSS e nenhum loop
+   depende de classe JS. */
 :where(svg,img){flex-shrink:0}
 @keyframes m-fade{from{opacity:0}to{opacity:1}}
 /* reduced-motion middle ground: short opacity fades only — no travel,
@@ -320,6 +315,10 @@ h1::after{animation:giz-line-loop 3.8s var(--ease) 1.55s infinite}
 @media (prefers-reduced-motion:reduce){
   .brand .mark,.agent,.pill{animation:none!important}
   h1::after{animation:none!important;transform:scaleX(1) rotate(-.6deg)}
+}
+
+@media (prefers-reduced-motion: no-preference){
+  .brand .mark,.agent,.pill,h1::after{animation-play-state:running}
 }
 </style>
 </head>
