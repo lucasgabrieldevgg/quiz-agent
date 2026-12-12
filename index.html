@@ -1,6 +1,12 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
+<script>/* mobile motion: hold entrance animations until first paint so they
+   are not spent while the phone is still loading fonts/layout */
+document.documentElement.classList.add('m-anim');
+setTimeout(function(){document.documentElement.classList.add('m-go')},1600);
+if(window.requestAnimationFrame)requestAnimationFrame(function(){requestAnimationFrame(function(){
+  document.documentElement.classList.add('m-go')})});</script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Quiz na Lousa — agente de estudos</title>
@@ -263,7 +269,41 @@
       .card:hover,.btn:hover:not(:disabled),.agent:hover{transform:none}
       .agent{transform:rotate(-.6deg)}
     }
-  </style>
+  
+/* ===== mobile motion fix + relaxing sounds (universal layer) =====
+   Entrance animations used to start during load and finish before the
+   phone showed the page, so everything looked static. They now wait for
+   the first paint (.m-go, added by the head script; no-JS = normal). */
+.m-anim:not(.m-go) *, .m-anim:not(.m-go) *::before, .m-anim:not(.m-go) *::after{animation-play-state:paused!important}
+:where(svg,img){flex-shrink:0}
+@keyframes m-fade{from{opacity:0}to{opacity:1}}
+/* reduced-motion middle ground: short opacity fades only — no travel,
+   parallax, marquee or infinite loops, but the page does not look broken */
+@media (prefers-reduced-motion:reduce){
+  html body *, html body *::before, html body *::after{
+    animation-name:m-fade!important;animation-duration:.45s!important;
+    animation-delay:0s!important;animation-iteration-count:1!important;
+    animation-timeline:auto!important;transition-property:opacity,background-color,border-color,color!important;
+    transition-duration:.25s!important}
+}
+#som-toggle{position:fixed;right:calc(env(safe-area-inset-right,0px) + 14px);
+  bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:999;width:46px;height:46px;
+  flex:none;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  background:var(--som-bg,#1c1c1e);color:var(--som-fg,#fff);border:1px solid var(--som-line,currentColor);
+  box-shadow:0 6px 20px rgba(0,0,0,.28);opacity:.92;transition:opacity .2s ease,transform .15s ease}
+#som-toggle:active{transform:scale(.94)}
+#som-toggle svg{width:21px;height:21px;flex:none;aspect-ratio:1;display:block}
+#som-toggle[aria-pressed="false"]{opacity:.55}
+#som-toggle[aria-pressed="false"] .som-waves{display:none}
+#som-toggle[aria-pressed="true"] .som-off{display:none}
+
+#som-toggle{--som-bg:#243b32;--som-fg:#ffd95e}
+
+@keyframes m-float{from{transform:rotate(-.6deg) translateY(0)}to{transform:rotate(-.2deg) translateY(-4px)}}
+.agent{animation:note-drop .85s 1.35s var(--spring) backwards,m-float 5s 2.6s ease-in-out infinite alternate}
+.brand .mark{flex:none;aspect-ratio:1}
+@media (max-width:540px){.hero .panel:first-child{animation-duration:1.15s}h1{animation-duration:1.5s}}
+</style>
 </head>
 <body>
   <main class="wrap">
@@ -590,7 +630,7 @@ updateSend();
   /* revelação ao rolar — só marca elementos que já existem; questões dinâmicas nascem visíveis */
   (function(){try{
     if(matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return;
-    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.1});
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.02,rootMargin:'0px 0px -4% 0px'});setTimeout(function(){document.querySelectorAll('.rv:not(.in)').forEach(function(el){el.classList.add('in')})},3500);
     document.querySelectorAll('.hero .panel,.score,.toolbar').forEach(function(el){el.classList.add('rv');io.observe(el)});
   }catch(e){}})();
   </script>
@@ -681,5 +721,93 @@ updateSend();
     raf(frame);
   })();
   </script>
+
+<script>
+/* ===== relaxing sounds, universal layer (same on every showcase site) =====
+   Synthesized WebAudio, no files: soft sine/triangle tones on a C-major
+   pentatonic scale, low gain, gentle envelope. Starts only after the
+   first interaction; toggle persisted in localStorage. */
+(function(){
+  var KEY='som-relaxante';
+  var on=true; try{ on=localStorage.getItem(KEY)!=='off'; }catch(e){}
+  var btn=document.createElement('button');
+  btn.id='som-toggle'; btn.type='button';
+  btn.setAttribute('aria-pressed', String(on));
+  btn.setAttribute('aria-label', on?'Desativar sons relaxantes':'Ativar sons relaxantes');
+  btn.title='Sons relaxantes';
+  btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path class="som-waves" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="som-waves" d="M18.2 6a8.6 8.6 0 0 1 0 12"/><path class="som-off" d="m16 9.5 5 5m0-5-5 5"/></svg>';
+  document.body.appendChild(btn);
+
+  var ctx=null, master=null, step=0, lastHover=0;
+  var SCALE=[523.25,587.33,659.25,783.99,880.00]; /* C5 D5 E5 G5 A5 */
+  function ensure(){
+    if(!on) return null;
+    if(!ctx){
+      var AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC) return null;
+      ctx=new AC();
+      master=ctx.createGain(); master.gain.value=0.9;
+      var comp=ctx.createDynamicsCompressor();
+      comp.threshold.value=-24; comp.ratio.value=6;
+      master.connect(comp); comp.connect(ctx.destination);
+    }
+    if(ctx.state==='suspended') ctx.resume();
+    return ctx;
+  }
+  function tone(freq,delay,dur,gain,type){
+    var c=ensure(); if(!c) return;
+    var t=c.currentTime+delay;
+    var o=c.createOscillator(), o2=c.createOscillator(), g=c.createGain(), g2=c.createGain();
+    o.type=type||'sine'; o.frequency.value=freq;
+    o2.type='sine'; o2.frequency.value=freq*2; /* soft octave shimmer */
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(gain,t+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    g2.gain.setValueAtTime(0,t);
+    g2.gain.linearRampToValueAtTime(gain*0.18,t+0.012);
+    g2.gain.exponentialRampToValueAtTime(0.0001,t+dur*0.7);
+    o.connect(g); g.connect(master); o2.connect(g2); g2.connect(master);
+    o.start(t); o.stop(t+dur+0.05); o2.start(t); o2.stop(t+dur+0.05);
+  }
+  function clickSound(){ tone(SCALE[step++%SCALE.length],0,0.38,0.045,'triangle'); }
+  function hoverSound(){ tone(SCALE[(step+2)%SCALE.length]*2,0,0.22,0.012,'sine'); }
+  function successSound(){ [523.25,659.25,783.99,1046.50].forEach(function(f,i){ tone(f,i*0.09,0.55,0.05,'triangle'); }); }
+  window.__somSucesso=successSound;
+
+  btn.addEventListener('click',function(ev){
+    ev.stopPropagation();
+    on=!on;
+    try{ localStorage.setItem(KEY,on?'on':'off'); }catch(e){}
+    btn.setAttribute('aria-pressed',String(on));
+    btn.setAttribute('aria-label',on?'Desativar sons relaxantes':'Ativar sons relaxantes');
+    if(on) successSound();
+  });
+  document.addEventListener('pointerdown',function(ev){
+    if(ev.target.closest && ev.target.closest('#som-toggle')) return;
+    if(ev.target.closest && ev.target.closest('button,a,[role="button"],summary,.tab,.card')) clickSound();
+  },{passive:true});
+  if(window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches){
+    document.addEventListener('pointerover',function(ev){
+      var now=performance.now(); if(now-lastHover<110) return;
+      if(ev.target.closest && ev.target.closest('button,a,[role="button"],summary')){
+        lastHover=now; hoverSound();
+      }
+    },{passive:true});
+  }
+  /* richer confirmation where the site already signals success */
+  var seen=new WeakSet();
+  new MutationObserver(function(muts){
+    muts.forEach(function(m){
+      var el=m.target;
+      if(el.classList && ((el.classList.contains('feedback')&&el.classList.contains('ok')) ||
+         (el.id==='toast'&&el.classList.contains('on')) ||
+         (el.getAttribute && el.getAttribute('data-type')==='success'))){
+        if(!seen.has(el)){ seen.add(el); setTimeout(function(){seen.delete(el)},1500); successSound(); }
+      }
+    });
+  }).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','data-type']});
+})();
+</script>
+
 </body>
 </html>
