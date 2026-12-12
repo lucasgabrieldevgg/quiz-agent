@@ -228,7 +228,7 @@ function carregar(seeds) {
     ok(!/box-shadow:0 0 1[0-9]px/.test(html) && !/class="dot"/.test(html), 'zero bolinha brilhando / glow');
     ok(/border:10px solid var\(--moldura\)/.test(html) && /--moldura:#7a5230/.test(html), 'moldura de madeira (o primitivo da casa, repetido)');
     ok(/prefers-reduced-motion/.test(html), 'prefers-reduced-motion respeitado');
-    ok(/rel="icon"/.test(html) && /🧑%F0%9F%A7%91%E2%80%8D%F0%9F%8F%AB|🧑‍🏫/.test(html), 'favicon 🧑‍🏫');
+    ok(/rel="icon"/.test(html) && /viewBox='0 0 40 40'/.test(html) && !/🧑‍🏫/.test(html.split('</head>')[0]), 'favicon é logo SVG da lousa (sem emoji)');
     ok(!/ghp_[A-Za-z0-9]{20,}|sk-or-v1-|sk-ant-|AIzaSy|vcp_[A-Za-z0-9]{20,}/.test(html), 'zero segredo no index.html');
     ok(fs.existsSync(path.join(__dirname, '..', 'LICENSE')), 'LICENSE MIT presente');
   }

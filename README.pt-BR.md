@@ -1,12 +1,10 @@
-# Agente IA de Quiz
+# Quiz na Lousa — agente de estudos
 
 > Agente de quiz com perguntas abertas geradas e corrigidas por IA.
 
+**Demo ao vivo:** https://quiz-agent-sigma.vercel.app — grátis, sem conta. Se a IA cair, o corretor local de matemática mantém a aula.
+
 [Read in English](README.md)
-
----
-
-# Agente IA de Quiz
 
 Agora o site **não usa opções pré-feitas**. Ele funciona como um agente:
 
@@ -21,6 +19,7 @@ Agora o site **não usa opções pré-feitas**. Ele funciona como um agente:
 - `index.html` — interface do agente de quiz.
 - `api/quiz.js` — gera quizzes dinâmicos com IA.
 - `api/corrigir.js` — corrige respostas abertas com IA.
+- `api/chat.js` — conversa de estudos (anexos + modo pesquisa).
 - `api/ia.js` — endpoint genérico opcional.
 - `vercel.json` — configuração para Vercel.
 
@@ -67,6 +66,17 @@ Não coloque chaves dentro do `index.html`, porque tudo que está no HTML fica p
 
 Tokens da Vercel e chaves de IA devem ficar apenas em variáveis de ambiente ou no painel da Vercel.
 
+## Testes
+
+```bash
+npm ci
+npm test   # suíte jsdom: fluxo quiz/chat, corretor local de matemática, guardas anti-slop e anti-segredo
+```
+
+## Licença
+
+MIT — veja [LICENSE](LICENSE).
+
 ## Deploy
 
 ```bash
@@ -76,4 +86,4 @@ vercel --prod
 
 ## A cara
 
-Lousa de sala de aula: quadro verde, moldura de madeira, giz manuscrito (Caveat) no corpo Atkinson Hyperlegible. Zero gradiente, zero glassmorphism, zero roxo-de-IA. A auditoria visual vive na suíte (`tests/suite.cjs`, 55 checks).
+Lousa de sala de aula: quadro verde, moldura de madeira, giz manuscrito (Caveat) no corpo Atkinson Hyperlegible. Zero gradiente, zero glassmorphism, zero roxo-de-IA. A auditoria visual vive na suíte (`tests/suite.cjs`, 92 checks).

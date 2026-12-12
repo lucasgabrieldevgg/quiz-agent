@@ -22,13 +22,14 @@
 
 ## The look (no AI-slop)
 
-Chalkboard classroom: green board, wooden frame, handwritten chalk (Caveat) on Atkinson Hyperlegible body. Zero gradients, zero glassmorphism, zero purple. The audit lives in `tests/suite.cjs` (55 checks) — visual tells are regression-tested.
+Chalkboard classroom: green board, wooden frame, handwritten chalk (Caveat) on Atkinson Hyperlegible body. Zero gradients, zero glassmorphism, zero purple. The audit lives in `tests/suite.cjs` (92 checks) — visual tells are regression-tested.
 
 ## Files
 
 - `index.html` — quiz agent UI
 - `api/quiz.js` — generates dynamic quizzes with AI
 - `api/corrigir.js` — grades open answers with AI
+- `api/chat.js` — study chat (attachments + research mode)
 - `api/ia.js` — optional generic endpoint
 - `vercel.json` — Vercel configuration
 
@@ -74,6 +75,17 @@ CHATANYWHERE_API_KEY=...
 Never put keys inside `index.html` — everything in the HTML is public in the browser.
 
 Vercel tokens and AI keys must live only in environment variables or the Vercel dashboard.
+
+## Testing
+
+```bash
+npm ci
+npm test   # jsdom suite: quiz/chat flow, local math grader, anti-slop and anti-secret guards
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
 
 ## Deploy
 

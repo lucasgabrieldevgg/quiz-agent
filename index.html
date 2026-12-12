@@ -4,7 +4,13 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Quiz na Lousa — agente de estudos</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧑‍🏫</text></svg>">
+  <meta name="description" content="Agente de estudos: a IA gera questões abertas de qualquer categoria, corrige respostas livres e conversa — com corretor local de matemática quando a IA cai.">
+  <meta name="theme-color" content="#243b32">
+  <meta property="og:title" content="Quiz na Lousa — agente de estudos">
+  <meta property="og:description" content="Digite qualquer categoria: a IA gera questões abertas, você responde livremente e ela corrige explicando.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://quiz-agent-sigma.vercel.app">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect x='2' y='2' width='36' height='36' rx='4' fill='%23243b32' stroke='%237a5230' stroke-width='4'/><text x='20' y='29' text-anchor='middle' font-family='cursive' font-size='26' font-weight='700' fill='%23ffd95e'>?</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -102,7 +108,13 @@
     .hintText{font-size:12.5px;color:var(--giz-suave);line-height:1.5;margin-top:8px}
     @media(max-width:900px){.hero,.grid,.chatShell{grid-template-columns:1fr}.messages{min-height:320px;max-height:460px}}
     @media(max-width:540px){.row{grid-template-columns:1fr}.score{gap:22px}h1{font-size:46px}.panel{padding:18px;border-width:8px}.card{padding:15px}}
-    @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+    .brand{display:flex;align-items:center;gap:14px}.brand .mark{width:52px;height:52px;flex:0 0 auto}
+    .tab{transition:background .18s ease,color .18s ease,transform .12s ease}.tab:active{transform:translateY(1px)}
+    .card{transition:border-color .18s ease,transform .18s ease}
+    /* revelação suave ao rolar (progressiva: sem JS ou com reduced-motion, tudo nasce visível) */
+    .rv{opacity:0;transform:translateY(14px)}
+    .rv.in{opacity:1;transform:none;transition:opacity .5s ease,transform .5s cubic-bezier(.22,.61,.36,1)}
+    @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}.rv{opacity:1;transform:none}}
   </style>
 </head>
 <body>
@@ -110,7 +122,7 @@
     <section class="hero">
       <div class="panel">
         <div class="pill">combinado do dia: a IA pergunta, você pensa</div>
-        <h1>Quiz na lousa</h1>
+        <div class="brand"><svg class="mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><rect x="2" y="2" width="36" height="36" rx="4" fill="#243b32" stroke="#7a5230" stroke-width="4"/><text x="20" y="29" text-anchor="middle" font-family="Caveat,cursive" font-size="26" font-weight="700" fill="#ffd95e">?</text></svg><h1>Quiz na lousa</h1></div>
         <p class="lead">Digite qualquer categoria para criar quizzes, ou converse com a IA como uma assistente gentil para estudar, tirar dúvidas e pedir explicações.</p>
         <div class="agent">
           <div class="bot">IA</div>
@@ -425,5 +437,13 @@ try{ chatMessages = JSON.parse(localStorage.getItem('chatMessages') || '[]') || 
 renderMessages();
 updateSend();
 </script>
+<script>
+  /* revelação ao rolar — só marca elementos que já existem; questões dinâmicas nascem visíveis */
+  (function(){try{
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return;
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.1});
+    document.querySelectorAll('.hero .panel,.score,.toolbar').forEach(function(el){el.classList.add('rv');io.observe(el)});
+  }catch(e){}})();
+  </script>
 </body>
 </html>
