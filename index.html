@@ -723,90 +723,279 @@ updateSend();
   </script>
 
 <script>
-/* ===== relaxing sounds, universal layer (same on every showcase site) =====
-   Synthesized WebAudio, no files: soft sine/triangle tones on a C-major
-   pentatonic scale, low gain, gentle envelope. Starts only after the
-   first interaction; toggle persisted in localStorage. */
-(function(){
-  var KEY='som-relaxante';
-  var on=true; try{ on=localStorage.getItem(KEY)!=='off'; }catch(e){}
-  var btn=document.createElement('button');
-  btn.id='som-toggle'; btn.type='button';
-  btn.setAttribute('aria-pressed', String(on));
-  btn.setAttribute('aria-label', on?'Desativar sons relaxantes':'Ativar sons relaxantes');
-  btn.title='Sons relaxantes';
-  btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path class="som-waves" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="som-waves" d="M18.2 6a8.6 8.6 0 0 1 0 12"/><path class="som-off" d="m16 9.5 5 5m0-5-5 5"/></svg>';
-  document.body.appendChild(btn);
+/* ===== Universal soft UI sounds — full-coverage delegated layer =====
+   Synthesized WebAudio, no files. ONE delegated listener set on the
+   document covers every interactive element — including ones created
+   later by the app — with exactly one sound per interaction:
+   buttons, links, inputs, selects, textareas, labels, summary/details,
+   ARIA roles (button/tab/menuitem/option/switch/checkbox/radio/link/
+   treeitem), [tabindex], [onclick], [contenteditable] and clickable
+   cards/rows detected by cursor:pointer. Plain text / non-interactive
+   areas stay silent. Hover only on fine pointers (throttled); click,
+   touch, keyboard activation, change and range-drag all sound.
+   Nothing plays on load: audio starts after the first interaction. */
+(function(){try{
+  if(window.__somUniversal)return; window.__somUniversal=1;
+  var KEY='som-relaxante', TOGGLE_ID='som-toggle', CREATE_TOGGLE=true,
+      HOVER=true, CURSOR_CARDS=true, SUCCESS_WATCH=true,
+      BOTTOM=14, INLINE_STYLE=false;
+  /* ================================================================
+     TIMBRE — ponto único de troca do som (single place to retune).
+     Frequências, ondas, envelope e volumes vivem SÓ aqui: para o
+     timbre final aprovado pelo dono, edite apenas este objeto.
+     ================================================================ */
+  var TIMBRE={
+    scale:[523.25,587.33,659.25,783.99,880.00], /* C5 D5 E5 G5 A5 pentatonic */
+    successNotes:[523.25,659.25,783.99,1046.50], /* C5 E5 G5 C6 arpeggio */
+    hoverWave:'sine', clickWave:'triangle', successWave:'triangle',
+    shimmerWave:'sine', shimmerGain:0.18, shimmerOctave:2,
+    hoverOctave:2,
+    attack:0.012,                 /* soft envelope attack (s) */
+    hoverVol:0.012, hoverDur:0.22,
+    clickVol:0.045, clickDur:0.38,
+    successVol:0.05, successDur:0.55, successStep:0.09,
+    lowpass:2400, masterVol:0.9,
+    echo:false, echoDelay:0.19, echoFeedback:0.22, echoWet:0.16,
+    hoverThrottleMs:110, dedupeMs:700
+  };
+  var on=true; try{on=localStorage.getItem(KEY)!=='off'}catch(e){}
+  var ctx=null,master=null,step=0,lastHover=0,lastHoverEl=null;
+  var lastActEl=null,lastActAt=0,keyboardNav=false,btn=null;
 
-  var ctx=null, master=null, step=0, lastHover=0;
-  var SCALE=[523.25,587.33,659.25,783.99,880.00]; /* C5 D5 E5 G5 A5 */
   function ensure(){
-    if(!on) return null;
+    if(!on)return null;
     if(!ctx){
-      var AC=window.AudioContext||window.webkitAudioContext;
-      if(!AC) return null;
+      var AC=window.AudioContext||window.webkitAudioContext; if(!AC)return null;
       ctx=new AC();
-      master=ctx.createGain(); master.gain.value=0.9;
       var comp=ctx.createDynamicsCompressor();
       comp.threshold.value=-24; comp.ratio.value=6;
-      master.connect(comp); comp.connect(ctx.destination);
+      comp.connect(ctx.destination);
+      master=ctx.createGain(); master.gain.value=TIMBRE.masterVol;
+      var lp=ctx.createBiquadFilter(); lp.type='lowpass';
+      lp.frequency.value=TIMBRE.lowpass; lp.Q.value=0.4;
+      master.connect(lp); lp.connect(comp);
+      if(TIMBRE.echo){
+        var delay=ctx.createDelay(1); delay.delayTime.value=TIMBRE.echoDelay;
+        var fb=ctx.createGain(); fb.gain.value=TIMBRE.echoFeedback;
+        var wet=ctx.createGain(); wet.gain.value=TIMBRE.echoWet;
+        var dlp=ctx.createBiquadFilter(); dlp.type='lowpass'; dlp.frequency.value=1800;
+        master.connect(delay); delay.connect(dlp); dlp.connect(fb);
+        fb.connect(delay); dlp.connect(wet); wet.connect(comp);
+      }
     }
-    if(ctx.state==='suspended') ctx.resume();
+    if(ctx.state==='suspended')ctx.resume();
     return ctx;
   }
-  function tone(freq,delay,dur,gain,type){
-    var c=ensure(); if(!c) return;
-    var t=c.currentTime+delay;
-    var o=c.createOscillator(), o2=c.createOscillator(), g=c.createGain(), g2=c.createGain();
-    o.type=type||'sine'; o.frequency.value=freq;
-    o2.type='sine'; o2.frequency.value=freq*2; /* soft octave shimmer */
-    g.gain.setValueAtTime(0,t);
-    g.gain.linearRampToValueAtTime(gain,t+0.012);
+  function tone(freq,delay,dur,vol,wave){
+    var c=ensure(); if(!c||!master)return;
+    var t=c.currentTime+(delay||0);
+    var o=c.createOscillator(),o2=c.createOscillator();
+    var g=c.createGain(),g2=c.createGain();
+    o.type=wave||TIMBRE.hoverWave; o.frequency.value=freq;
+    o2.type=TIMBRE.shimmerWave; o2.frequency.value=freq*TIMBRE.shimmerOctave;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.linearRampToValueAtTime(vol,t+TIMBRE.attack);
     g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-    g2.gain.setValueAtTime(0,t);
-    g2.gain.linearRampToValueAtTime(gain*0.18,t+0.012);
+    g2.gain.setValueAtTime(0.0001,t);
+    g2.gain.linearRampToValueAtTime(vol*TIMBRE.shimmerGain,t+TIMBRE.attack);
     g2.gain.exponentialRampToValueAtTime(0.0001,t+dur*0.7);
-    o.connect(g); g.connect(master); o2.connect(g2); g2.connect(master);
-    o.start(t); o.stop(t+dur+0.05); o2.start(t); o2.stop(t+dur+0.05);
+    o.connect(g); g.connect(master);
+    o2.connect(g2); g2.connect(master);
+    o.start(t); o2.start(t); o.stop(t+dur+0.05); o2.stop(t+dur+0.05);
   }
-  function clickSound(){ tone(SCALE[step++%SCALE.length],0,0.38,0.045,'triangle'); }
-  function hoverSound(){ tone(SCALE[(step+2)%SCALE.length]*2,0,0.22,0.012,'sine'); }
-  function successSound(){ [523.25,659.25,783.99,1046.50].forEach(function(f,i){ tone(f,i*0.09,0.55,0.05,'triangle'); }); }
-  window.__somSucesso=successSound;
+  function hoverNote(){
+    tone(TIMBRE.scale[step%TIMBRE.scale.length]*TIMBRE.hoverOctave,0,
+         TIMBRE.hoverDur,TIMBRE.hoverVol,TIMBRE.hoverWave); step++;
+  }
+  function clickNote(rich){
+    if(rich){successNote();return}
+    tone(TIMBRE.scale[step%TIMBRE.scale.length],0,TIMBRE.clickDur,
+         TIMBRE.clickVol,TIMBRE.clickWave); step++;
+  }
+  function successNote(){
+    TIMBRE.successNotes.forEach(function(f,i){
+      tone(f,i*TIMBRE.successStep,TIMBRE.successDur,TIMBRE.successVol,TIMBRE.successWave);
+    });
+  }
+  window.__somSucesso=successNote;
 
-  btn.addEventListener('click',function(ev){
-    ev.stopPropagation();
-    on=!on;
-    try{ localStorage.setItem(KEY,on?'on':'off'); }catch(e){}
-    btn.setAttribute('aria-pressed',String(on));
-    btn.setAttribute('aria-label',on?'Desativar sons relaxantes':'Ativar sons relaxantes');
-    if(on) successSound();
-  });
-  document.addEventListener('pointerdown',function(ev){
-    if(ev.target.closest && ev.target.closest('#som-toggle')) return;
-    if(ev.target.closest && ev.target.closest('button,a,[role="button"],summary,.tab,.card')) clickSound();
-  },{passive:true});
-  if(window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches){
-    document.addEventListener('pointerover',function(ev){
-      var now=performance.now(); if(now-lastHover<110) return;
-      if(ev.target.closest && ev.target.closest('button,a,[role="button"],summary')){
-        lastHover=now; hoverSound();
-      }
+  /* ---- what counts as interactive (delegation, dynamic-safe) ---- */
+  var SEL='a[href],button,input,select,textarea,label,summary,'+
+    '[role="button"],[role="tab"],[role="menuitem"],[role="menuitemcheckbox"],'+
+    '[role="menuitemradio"],[role="option"],[role="switch"],[role="checkbox"],'+
+    '[role="radio"],[role="link"],[role="treeitem"],[role="slider"],'+
+    '[contenteditable="true"],[contenteditable=""],[tabindex]:not([tabindex="-1"]),'+
+    '[onclick],[data-sound]';
+  function usable(el){
+    if(!el||el===document.body||el===document.documentElement)return false;
+    if(el.disabled)return false;
+    if(el.getAttribute&&el.getAttribute('aria-disabled')==='true')return false;
+    if(el.closest&&el.closest('[aria-disabled="true"]')&&
+       el.closest('[aria-disabled="true"]')!==el)return false;
+    return true;
+  }
+  function findInteractive(node){
+    if(!node||node.nodeType!==1)return null;
+    if(btn&&(node===btn||btn.contains(node)))return null;
+    var el=node.closest?node.closest(SEL):null;
+    if(el){
+      /* a plain <label> with no control and no for= is just text */
+      if(el.tagName==='LABEL'&&!el.htmlFor&&
+         !el.querySelector('input,select,textarea,button'))el=null;
+      else return usable(el)?el:null;
+    }
+    if(!CURSOR_CARDS)return null;
+    /* clickable card/row/chip: highest contiguous cursor:pointer ancestor
+       (children inherit the cursor, so this normalizes nested targets
+       to the card itself and prevents repeat sounds inside it) */
+    var cur=node,found=null,depth=0;
+    while(cur&&cur.nodeType===1&&cur!==document.body&&
+          cur!==document.documentElement&&depth<8){
+      var cs=null; try{cs=window.getComputedStyle(cur)}catch(e){}
+      if(cs&&cs.cursor==='pointer'&&cs.visibility!=='hidden'&&cs.display!=='none')
+        found=cur;
+      else if(found)break;
+      cur=cur.parentElement; depth++;
+    }
+    if(found&&(found.tagName==='HTML'||found.tagName==='BODY'))return null;
+    return usable(found)?found:null;
+  }
+  function isRich(el){
+    if(!el)return false;
+    if(el.type==='submit')return true;
+    var cls=''; try{cls=String(el.className||'')}catch(e){}
+    if(/primary|cta|principal|glow/.test(cls))return true;
+    var label=((el.getAttribute&&el.getAttribute('aria-label'))||el.textContent||'')
+      .toLowerCase();
+    return /criar|entrar|começar|comecar|start|mandar|enviar|salvar|confirmar|see the|github/.test(label);
+  }
+  function act(el,rich){
+    var now=performance.now();
+    if(el&&el===lastActEl&&now-lastActAt<TIMBRE.dedupeMs)return; /* one sound */
+    lastActEl=el; lastActAt=now;
+    clickNote(rich);
+  }
+
+  /* ---- hover (fine pointer only, throttled, per-element) ---- */
+  function finePointer(){
+    return window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches;
+  }
+  if(HOVER){
+    document.addEventListener('pointerover',function(e){
+      if(!on||!ctx)return; /* audio unlocks on first real interaction */
+      if(e.pointerType&&e.pointerType!=='mouse'&&e.pointerType!=='pen')return;
+      if(!finePointer())return;
+      var el=findInteractive(e.target);
+      if(!el){lastHoverEl=null;return}
+      if(el===lastHoverEl)return;
+      if(e.relatedTarget&&el.contains(e.relatedTarget))return;
+      var now=performance.now();
+      if(now-lastHover<TIMBRE.hoverThrottleMs)return;
+      lastHover=now; lastHoverEl=el; hoverNote();
+    },{passive:true});
+    document.addEventListener('pointerout',function(e){
+      if(lastHoverEl&&!(e.relatedTarget&&lastHoverEl.contains(e.relatedTarget)))
+        lastHoverEl=null;
     },{passive:true});
   }
-  /* richer confirmation where the site already signals success */
-  var seen=new WeakSet();
-  new MutationObserver(function(muts){
-    muts.forEach(function(m){
-      var el=m.target;
-      if(el.classList && ((el.classList.contains('feedback')&&el.classList.contains('ok')) ||
-         (el.id==='toast'&&el.classList.contains('on')) ||
-         (el.getAttribute && el.getAttribute('data-type')==='success'))){
-        if(!seen.has(el)){ seen.add(el); setTimeout(function(){seen.delete(el)},1500); successSound(); }
-      }
+
+  /* ---- click / touch / keyboard / change (delegated) ---- */
+  document.addEventListener('pointerdown',function(e){
+    keyboardNav=false;
+    if(e.button!==undefined&&e.button!==0)return;
+    if(!on)return;
+    var el=findInteractive(e.target);
+    if(el)act(el,isRich(el));
+    else ensure(); /* unlock audio; plain areas stay silent */
+  },{passive:true});
+  document.addEventListener('click',function(e){
+    if(!on)return;
+    var el=findInteractive(e.target);
+    if(el)act(el,isRich(el)); /* keyboard/programmatic clicks; deduped vs pointerdown */
+  },{passive:true});
+  document.addEventListener('change',function(e){
+    if(!on)return;
+    var el=findInteractive(e.target);
+    if(el)act(el,false); /* select/checkbox/radio/file… confirmed */
+  },{passive:true});
+  document.addEventListener('input',function(e){
+    if(!on||!e.target||e.target.type!=='range')return;
+    var now=performance.now();
+    if(now-lastHover<TIMBRE.hoverThrottleMs)return;
+    lastHover=now; hoverNote(); /* slider drag */
+  },{passive:true});
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Tab')keyboardNav=true;
+    if(on)ensure();
+  },{passive:true});
+  document.addEventListener('focusin',function(e){
+    if(!on||!keyboardNav||!ctx)return; /* keyboard "hover" */
+    var el=findInteractive(e.target);
+    if(el&&el!==lastHoverEl){lastHoverEl=el;hoverNote()}
+  },{passive:true});
+
+  /* ---- richer confirmation where the site already signals success ---- */
+  if(SUCCESS_WATCH&&document.body){
+    var seen=new WeakSet();
+    new MutationObserver(function(muts){
+      if(!on)return;
+      muts.forEach(function(m){
+        var el=m.target;
+        if(el.classList&&((el.classList.contains('feedback')&&el.classList.contains('ok'))||
+           (el.id==='toast'&&el.classList.contains('on'))||
+           (el.getAttribute&&el.getAttribute('data-type')==='success'))){
+          if(!seen.has(el)){seen.add(el);
+            setTimeout(function(){seen.delete(el)},1500);successNote()}
+        }
+      });
+    }).observe(document.body,{subtree:true,attributes:true,
+      attributeFilter:['class','data-type']});
+  }
+
+  /* ---- fixed mute toggle (aria-pressed, saved preference) ---- */
+  function paint(){
+    if(!btn)return;
+    btn.setAttribute('aria-pressed',String(on));
+    btn.setAttribute('aria-label',on?'Desativar sons da interface':'Ativar sons da interface');
+    if(INLINE_STYLE)btn.style.opacity=on?'1':'0.65';
+  }
+  function drawIcon(){
+    if(!btn||!CREATE_TOGGLE)return;
+    btn.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" '+
+      'stroke="currentColor" stroke-width="2" stroke-linecap="round" '+
+      'stroke-linejoin="round" style="flex:none;aspect-ratio:1" aria-hidden="true">'+
+      '<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/>'+
+      (on?'<path class="som-waves" d="M15.5 8.5a5 5 0 0 1 0 7"/>'+
+          '<path class="som-waves" d="M18.4 5.6a9 9 0 0 1 0 12.8"/>'
+         :'<path class="som-off" d="m16 9 6 6M22 9l-6 6"/>')+'</svg>';
+  }
+  function mount(){
+    btn=document.getElementById(TOGGLE_ID);
+    if(!btn&&CREATE_TOGGLE){
+      btn=document.createElement('button');
+      btn.id=TOGGLE_ID; btn.type='button'; btn.title='Sons da interface';
+      if(INLINE_STYLE)btn.style.cssText='position:fixed;right:14px;bottom:'+BOTTOM+
+        'px;z-index:9999;width:44px;height:44px;min-width:44px;aspect-ratio:1;'+
+        'flex:none;border-radius:999px;border:1px solid rgba(127,127,127,.45);'+
+        'background:rgba(20,24,32,.72);color:#fff;display:flex;align-items:center;'+
+        'justify-content:center;cursor:pointer;backdrop-filter:blur(8px);'+
+        'box-shadow:0 6px 20px rgba(0,0,0,.28);padding:0';
+      document.body.appendChild(btn);
+    }
+    if(!btn||btn.__somBound)return;
+    btn.__somBound=1;
+    drawIcon(); paint();
+    btn.addEventListener('click',function(ev){
+      ev.stopPropagation();
+      on=!on;
+      try{localStorage.setItem(KEY,on?'on':'off')}catch(e){}
+      drawIcon(); paint();
+      if(on)successNote();
     });
-  }).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','data-type']});
-})();
+  }
+  if(document.body)mount();
+  else document.addEventListener('DOMContentLoaded',mount);
+}catch(e){}})();
 </script>
 
 </body>
