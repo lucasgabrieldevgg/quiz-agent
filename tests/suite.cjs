@@ -81,6 +81,34 @@ function carregar(seeds) {
     ok(d.getElementById('okCount').textContent === '0', 'placar volta a zero');
   }
 
+  console.log('— PERSISTÊNCIA DO QUIZ (F5 não apaga) —');
+  {
+    const dom = carregar();
+    const w = dom.window, d = w.document;
+    d.getElementById('mathDemo').click();
+    d.getElementById('ans-q4').value = '8x';
+    d.getElementById('ans-q4').dispatchEvent(new w.Event('input', { bubbles: true }));
+    ok(!!w.localStorage.getItem('lousaQuizV1'), 'quiz salvo ao digitar a resposta');
+    w.checkOne('q4'); await sleep(120);
+    d.getElementById('ans-q2').value = 'composto';
+    w.checkOne('q2'); await sleep(120);
+    const salvo = w.localStorage.getItem('lousaQuizV1');
+    const hist = w.localStorage.getItem('lousaHistoricoV1');
+    ok(hist && JSON.parse(hist)[0].erros.length === 1, 'histórico registra 1 erro pra revisão');
+    const dom2 = carregar({ lousaQuizV1: salvo, lousaHistoricoV1: hist });
+    const d2 = dom2.window.document;
+    ok(d2.querySelectorAll('#quiz .card').length === 6, 'F5: questões restauradas');
+    ok(d2.getElementById('ans-q4').value === '8x', 'F5: resposta digitada restaurada');
+    ok(d2.getElementById('okCount').textContent === '1' && d2.getElementById('answeredCount').textContent === '2', 'F5: placar restaurado');
+    ok(d2.getElementById('fb-q2').classList.contains('bad'), 'F5: feedback do erro restaurado');
+    ok(!d2.getElementById('historicoBox').hidden && d2.getElementById('historicoLista').textContent.includes('primo'), 'histórico visível com revisão do erro');
+    d2.getElementById('reset').click();
+    const dom3 = carregar({ lousaQuizV1: dom2.window.localStorage.getItem('lousaQuizV1') });
+    ok(dom3.window.document.getElementById('ans-q4').value === '' && dom3.window.document.getElementById('okCount').textContent === '0', 'limpar respostas também persiste');
+    const dom4 = carregar({ lousaQuizV1: '{"v":99,"questions":"lixo"}' });
+    ok(dom4.window.document.querySelectorAll('#quiz .card').length === 0, 'estado salvo inválido não quebra nem inventa quiz');
+  }
+
   console.log('— CORRETOR LOCAL: CASOS DE MATEMÁTICA —');
   {
     const dom = carregar();
@@ -117,7 +145,7 @@ function carregar(seeds) {
     let msgs = d.querySelectorAll('.msg');
     ok(msgs.length === 2 && msgs[1].textContent.includes('Desculpa'), 'offline: erro amigável da professora');
     ok(msgs[0].classList.contains('user') && msgs[1].classList.contains('ai'), 'bolhas user/ai nos lados certos');
-    ok(w.localStorage.getItem('chatMessages') === null, 'offline: nada persiste ainda (só persiste com resposta)');
+    ok((w.localStorage.getItem('chatMessages') || '').includes('me explica fatoração'), 'offline: pergunta e erro persistem na hora (F5 não perde)');
     // chat com IA respondendo (fetch mockado): persiste de verdade
     w.fetch = async () => ({ ok: true, json: async () => ({ texto: 'Fatoração é escrever um número como multiplicação de primos.' }) });
     d.getElementById('chatInput').value = 'agora com a IA';

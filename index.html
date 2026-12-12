@@ -375,6 +375,12 @@ h1::after{animation:giz-line-loop 3.8s var(--ease) 1.55s infinite}
       <button class="btn secondary" id="reset" disabled>Limpar respostas</button>
     </div>
 
+    <details class="panel" id="historicoBox" hidden>
+      <summary>📚 Histórico e revisão de erros</summary>
+      <div id="historicoLista"></div>
+      <button class="btn secondary" id="limparHistorico" type="button">Apagar histórico</button>
+    </details>
+
     <section id="quiz" class="grid"><div class="empty">Digite uma categoria e clique em <b>Gerar quiz com IA</b>.</div></section>
     </section>
 
@@ -419,6 +425,7 @@ let questions = [];
 let results = new Map();
 let lastConfig = null;
 let chatMessages = [];
+let quizSessaoId = null;
 
 const demoMath = [
   {id:'q1', categoria:'Divisores', enunciado:'Quais são os divisores positivos de 18?', respostaEsperada:'1, 2, 3, 6, 9, 18', dica:'Liste os números que dividem 18 sem deixar resto.'},
@@ -432,10 +439,11 @@ const demoMath = [
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 4500); }
 function escapeHtml(s){ return String(s??'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function setBusy(btn, busy, text){ btn.disabled = busy; btn.innerHTML = busy ? `<span class="loading"></span> ${text}` : text; }
-function renderQuiz(list){
+function renderQuiz(list, opts){
+  opts = opts || {};
   questions = list.map((q,i)=>({ id:q.id || `q${i+1}`, categoria:q.categoria || 'Quiz', enunciado:q.enunciado || q.pergunta || '', respostaEsperada:q.respostaEsperada || '', dica:q.dica || '' }));
-  results.clear();
-  if(!questions.length){ $('quiz').innerHTML = '<div class="empty">A IA não retornou perguntas. Tente outra categoria.</div>'; updateScore(); return; }
+  if(!opts.restaurando){ results.clear(); quizSessaoId = Date.now().toString(36); }
+  if(!questions.length){ $('quiz').innerHTML = '<div class="empty">A IA não retornou perguntas. Tente outra categoria.</div>'; updateScore(); if(!opts.restaurando) salvarQuiz(); return; }
   $('quiz').innerHTML = questions.map((q,i)=>`
     <article class="card" data-id="${escapeHtml(q.id)}">
       <span class="tag">${i+1}. ${escapeHtml(q.categoria)}</span>
@@ -449,11 +457,80 @@ function renderQuiz(list){
       <div class="explain" id="ex-${escapeHtml(q.id)}"></div>
     </article>`).join('');
   $('checkAll').disabled = false; $('newSame').disabled = false; $('reset').disabled = false; updateScore();
+  if(!opts.restaurando) salvarQuiz();
 }
 function showHint(id){ const q=questions.find(x=>x.id===id); const ex=$('ex-'+id); ex.textContent=q?.dica || 'Sem dica para esta pergunta.'; ex.classList.add('show'); }
 function updateScore(){
   const vals=[...results.values()]; const ok=vals.filter(x=>x.correta).length;
   $('okCount').textContent=ok; $('answeredCount').textContent=vals.length; $('totalCount').textContent=questions.length; $('percentCount').textContent=questions.length?Math.round(ok/questions.length*100)+'%':'0%';
+}
+/* ═══ persistência do quiz: F5 não apaga questões, respostas nem placar ═══ */
+const QUIZ_KEY = 'lousaQuizV1', HIST_KEY = 'lousaHistoricoV1';
+function salvarQuiz(){
+  try{
+    if(!questions.length){ localStorage.removeItem(QUIZ_KEY); return; }
+    const answers = {}, res = {};
+    questions.forEach(q=>{
+      const a = $('ans-'+q.id); if(a) answers[q.id] = a.value;
+      if(results.has(q.id)){
+        const fb = $('fb-'+q.id), ex = $('ex-'+q.id);
+        res[q.id] = { correta: !!results.get(q.id).correta, fbClasse: fb ? fb.className : 'feedback', fbTexto: fb ? fb.textContent : '', exTexto: ex ? ex.textContent : '', exAberta: !!(ex && ex.classList.contains('show')) };
+      }
+    });
+    localStorage.setItem(QUIZ_KEY, JSON.stringify({ v:1, salvoEm:new Date().toISOString(), sessao:quizSessaoId, config:lastConfig, questions, answers, results:res }));
+  }catch(e){}
+}
+function registrarHistorico(){
+  try{
+    if(!questions.length || !results.size) return;
+    let hist = []; try{ hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]') || []; }catch(e){}
+    if(!Array.isArray(hist)) hist = [];
+    const erros = questions.filter(q=>results.has(q.id) && !results.get(q.id).correta)
+      .map(q=>({ enunciado:q.enunciado, suaResposta:($('ans-'+q.id) || {}).value || '', respostaEsperada:q.respostaEsperada || '', dica:q.dica || '' }));
+    const entrada = { sessao:quizSessaoId, data:new Date().toISOString(), categoria:(lastConfig && lastConfig.categoria) || questions[0].categoria || 'Quiz', total:questions.length, respondidas:results.size, certas:[...results.values()].filter(x=>x.correta).length, erros };
+    const i = hist.findIndex(h=>h && h.sessao && h.sessao === quizSessaoId);
+    if(i >= 0) hist[i] = entrada; else hist.unshift(entrada);
+    localStorage.setItem(HIST_KEY, JSON.stringify(hist.slice(0, 20)));
+    renderHistorico();
+  }catch(e){}
+}
+function renderHistorico(){
+  const box = $('historicoBox'), lista = $('historicoLista'); if(!box || !lista) return;
+  let hist = []; try{ hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]') || []; }catch(e){}
+  if(!Array.isArray(hist) || !hist.length){ box.hidden = true; lista.innerHTML = ''; return; }
+  box.hidden = false;
+  lista.innerHTML = hist.map(h=>`<div class="hintText"><b>${escapeHtml(h.categoria || 'Quiz')}</b> · ${escapeHtml(String(h.data || '').slice(0,10))} · ${h.certas || 0}/${h.total || 0} certas (${h.respondidas || 0} respondidas)${(h.erros && h.erros.length) ? '<br>Revisar: ' + h.erros.map(e=>escapeHtml(e.enunciado) + (e.respostaEsperada ? ' → <b>' + escapeHtml(e.respostaEsperada) + '</b>' : '')).join('<br>') : ''}</div>`).join('');
+}
+function restaurarQuiz(){
+  let s; try{ s = JSON.parse(localStorage.getItem(QUIZ_KEY) || 'null'); }catch(e){ return false; }
+  if(!s || s.v !== 1 || !Array.isArray(s.questions) || !s.questions.length || s.questions.length > 20) return false;
+  const vistos = new Set();
+  const qs = s.questions.filter(q=>q && typeof q.enunciado === 'string' && q.enunciado.trim()).map((q,i)=>{
+    let id = /^[A-Za-z0-9_-]+$/.test(q.id || '') ? q.id : 'q' + (i+1);
+    if(vistos.has(id)) id = id + '-' + (i+1);
+    vistos.add(id);
+    return { id, categoria:String(q.categoria || 'Quiz'), enunciado:q.enunciado, respostaEsperada:String(q.respostaEsperada || ''), dica:String(q.dica || '') };
+  });
+  if(!qs.length) return false;
+  quizSessaoId = typeof s.sessao === 'string' ? s.sessao : Date.now().toString(36);
+  lastConfig = s.config && typeof s.config === 'object' ? s.config : null;
+  results.clear();
+  renderQuiz(qs, { restaurando:true });
+  const answers = s.answers && typeof s.answers === 'object' ? s.answers : {};
+  const res = s.results && typeof s.results === 'object' ? s.results : {};
+  qs.forEach(q=>{
+    if(typeof answers[q.id] === 'string' && $('ans-'+q.id)) $('ans-'+q.id).value = answers[q.id];
+    const r = res[q.id];
+    if(r && typeof r === 'object'){
+      results.set(q.id, { correta: !!r.correta });
+      const fb = $('fb-'+q.id), ex = $('ex-'+q.id);
+      if(fb){ fb.className = /^feedback( (ok|bad|warn))?$/.test(r.fbClasse || '') ? r.fbClasse : 'feedback'; fb.textContent = String(r.fbTexto || ''); }
+      if(ex){ ex.textContent = String(r.exTexto || ''); ex.classList.toggle('show', !!r.exAberta && !!ex.textContent); }
+    }
+  });
+  updateScore();
+  toast('📚 Quiz restaurado de onde você parou.');
+  return true;
 }
 async function generateQuiz(config){
   lastConfig = config;
@@ -479,11 +556,11 @@ async function checkOne(id){
     fb.className = 'feedback ' + (data.correta ? 'ok' : 'bad');
     fb.textContent = (data.correta ? '✅ Correto! ' : '❌ Ainda não. ') + (data.resumo || '');
     ex.textContent = data.explicacao || data.respostaCorreta || '';
-    if(ex.textContent) ex.classList.add('show'); updateScore();
+    if(ex.textContent) ex.classList.add('show'); updateScore(); salvarQuiz(); registrarHistorico();
   }catch(e){
     const local = localMathCheck(q, resposta); results.set(id,{correta:local.correta});
     fb.className='feedback '+(local.correta?'ok':'bad'); fb.textContent=(local.correta?'✅ Correto! ':'❌ Ainda não. ')+local.resumo;
-    ex.textContent=local.explicacao; ex.classList.add('show'); updateScore();
+    ex.textContent=local.explicacao; ex.classList.add('show'); updateScore(); salvarQuiz(); registrarHistorico();
   }
 }
 function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/²/g,'^2').replace(/[×·]/g,'*').replace(/\s+/g,'').replace(/,/g,'.');}
@@ -537,7 +614,7 @@ async function sendChat(text){
   const anexosPayload = anexosPendentes.map(a=>({nome:a.nome, tipo:a.tipo, conteudo:a.conteudo}));
   const textoFinal = (text||'').trim() || (anexosPayload.length ? '[arquivo anexado: ' + anexosPayload.map(a=>a.nome).join(', ') + ']' : '');
   if(!textoFinal && !anexosPayload.length) return;
-  chatMessages.push({role:'user', content:textoFinal}); renderMessages();
+  chatMessages.push({role:'user', content:textoFinal}); try{ localStorage.setItem('chatMessages', JSON.stringify(chatMessages.slice(-16))); }catch(e){} renderMessages();
   const btn=$('sendChat'); setBusy(btn,true,'...');
   try{
     const perfil = $('userName').value.trim() ? `Nome do usuário: ${$('userName').value.trim()}` : '';
@@ -551,7 +628,7 @@ async function sendChat(text){
     limparAnexos();
   }catch(e){
     chatMessages.push({role:'assistant', content:'Desculpa, tive um problema para responder agora. Tenta de novo em alguns segundos. Detalhe: '+e.message});
-    renderMessages();
+    try{ localStorage.setItem('chatMessages', JSON.stringify(chatMessages.slice(-16))); }catch(e2){} renderMessages();
   }finally{ setBusy(btn,false,'Enviar'); updateSend(); if(webChat){ webChat=false; $('btnWeb').classList.remove('on'); $('btnWeb').setAttribute('aria-pressed','false'); } }
 }
 
@@ -632,13 +709,17 @@ $('agentForm').addEventListener('submit', e=>{ e.preventDefault(); generateQuiz(
 $('mathDemo').onclick=()=>{ lastConfig={categoria:'matemática básica', quantidade:6, nivel:'médio'}; renderQuiz(demoMath); toast('Demo local carregada.'); };
 $('checkAll').onclick=async()=>{ for(const q of questions) await checkOne(q.id); };
 $('newSame').onclick=()=> lastConfig ? generateQuiz(lastConfig) : toast('Gere um quiz primeiro.');
-$('reset').onclick=()=>{ results.clear(); questions.forEach(q=>{ $('ans-'+q.id).value=''; $('fb-'+q.id).className='feedback'; $('fb-'+q.id).textContent='Aguardando resposta.'; $('ex-'+q.id).classList.remove('show'); $('ex-'+q.id).textContent=''; }); updateScore(); };
+$('reset').onclick=()=>{ results.clear(); questions.forEach(q=>{ $('ans-'+q.id).value=''; $('fb-'+q.id).className='feedback'; $('fb-'+q.id).textContent='Aguardando resposta.'; $('ex-'+q.id).classList.remove('show'); $('ex-'+q.id).textContent=''; }); updateScore(); salvarQuiz(); };
+$('quiz').addEventListener('input', e=>{ if(e.target.classList && e.target.classList.contains('answer')) salvarQuiz(); });
+$('limparHistorico').onclick=()=>{ try{ localStorage.removeItem(HIST_KEY); }catch(e){} renderHistorico(); toast('Histórico apagado.'); };
 $('tabQuiz').onclick=()=>switchTab('quiz');
 $('tabChat').onclick=()=>switchTab('chat');
 $('saveMemory').onclick=saveMemory;
 $('clearChat').onclick=()=>{ chatMessages=[]; localStorage.removeItem('chatMessages'); renderMessages(); toast('Conversa limpa.'); };
 $('chatForm').addEventListener('submit', e=>{ e.preventDefault(); const text=$('chatInput').value.trim(); if(!text && !anexosPendentes.length) return; $('chatInput').value=''; sendChat(text); });
 loadMemory();
+restaurarQuiz();
+renderHistorico();
 try{ chatMessages = JSON.parse(localStorage.getItem('chatMessages') || '[]') || []; }catch{ chatMessages=[]; }
 renderMessages();
 updateSend();
