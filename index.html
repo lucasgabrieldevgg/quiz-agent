@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Quiz na Lousa — agente de estudos</title>
-  <meta name="description" content="Agente de estudos: a IA gera questões abertas de qualquer categoria, corrige respostas livres e conversa — com corretor local de matemática quando a IA cai.">
+  <title>Quiz on the Chalkboard — AI study agent</title>
+  <meta name="description" id="metaDescription" content="Study agent: the AI generates open-ended questions on any category, grades free-text answers and chats with you — with a local math grader when the AI is down.">
   <meta name="theme-color" content="#243b32">
-  <meta property="og:title" content="Quiz na Lousa — agente de estudos">
-  <meta property="og:description" content="Digite qualquer categoria: a IA gera questões abertas, você responde livremente e ela corrige explicando.">
+  <meta property="og:title" id="ogTitle" content="Quiz on the Chalkboard — AI study agent">
+  <meta property="og:description" id="ogDescription" content="Type any category: the AI generates open-ended questions, you answer freely and it grades with explanations.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://quiz-agent-sigma.vercel.app">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect x='2' y='2' width='36' height='36' rx='4' fill='%23243b32' stroke='%237a5230' stroke-width='4'/><text x='20' y='29' text-anchor='middle' font-family='cursive' font-size='26' font-weight='700' fill='%23ffd95e'>?</text></svg>">
@@ -308,146 +308,387 @@ h1::after{animation:giz-line-loop 3.8s var(--ease) 1.55s infinite}
 @media (prefers-reduced-motion: no-preference){
   .brand .mark,.agent,.pill,h1::after{animation-play-state:running}
 }
+
+    /* ===== fase 3: cabeçalho em fluxo normal + idioma + picker ===== */
+    body{overflow-x:hidden}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+    .brandline{display:flex;align-items:center;gap:13px;min-width:0}
+    .brandline .mark{width:54px;height:54px;flex:none;animation:mark-wiggle 1s .2s var(--spring) backwards,giz-mark 3.4s ease-in-out 1.4s infinite}
+    .wordmark{font-family:'Caveat',cursive;font-weight:700;font-size:34px;line-height:1;color:var(--giz);white-space:nowrap}
+    .brandtag{display:block;font-family:'Atkinson Hyperlegible',sans-serif;font-size:13px;color:var(--giz-suave);margin-top:3px}
+    .langwrap{position:relative}
+    .langbtn{display:inline-flex;align-items:center;gap:9px;min-height:50px;padding:10px 16px;border:2px solid var(--giz-fraco);border-radius:99px;background:rgba(0,0,0,.24);color:var(--giz);font-family:inherit;font-size:15.5px;font-weight:700;cursor:pointer;transition:border-color .18s var(--ease),background .18s var(--ease),transform .18s var(--ease)}
+    .langbtn:hover{border-color:var(--amarelo);transform:translateY(-1px)}
+    .langbtn svg{flex:none}
+    .langbtn .chev{transition:transform .25s var(--spring)}
+    .langbtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
+    .langmenu{position:absolute;right:0;top:calc(100% + 10px);z-index:70;min-width:238px;background:var(--quadro);border:3px solid var(--moldura);border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.5);padding:8px;animation:toast-paper .35s var(--spring)}
+    .langmenu[hidden]{display:none}
+    .langopt{display:flex;align-items:center;gap:11px;width:100%;text-align:left;border:0;background:none;color:var(--giz);font-family:inherit;font-size:16px;padding:12px 13px;border-radius:8px;cursor:pointer;min-height:50px}
+    .langopt:hover,.langopt:focus-visible{background:rgba(255,217,94,.12)}
+    .langopt .tick{margin-left:auto;color:var(--amarelo);font-weight:700;visibility:hidden}
+    .langopt[aria-checked="true"] .tick{visibility:visible}
+    .langopt small{display:block;color:var(--giz-suave);font-size:12.5px}
+    /* picker de idioma: lousinha sobre a sala, papel no meio */
+    .picker-backdrop{position:fixed;inset:0;z-index:90;background:rgba(10,9,7,.72);display:flex;align-items:center;justify-content:center;padding:18px;animation:m-fade .3s var(--ease)}
+    .picker-backdrop[hidden]{display:none}
+    .picker{width:min(460px,100%);max-height:calc(100dvh - 36px);overflow:auto;background:var(--quadro);border:10px solid var(--moldura);border-radius:14px;box-shadow:0 30px 70px rgba(0,0,0,.6);outline:2px solid var(--moldura-escura);outline-offset:-13px;padding:30px 30px 26px;position:relative;animation:note-drop .6s var(--spring)}
+    .picker .mark{width:58px;height:58px;display:block;margin-bottom:8px}
+    .picker h2{font-size:38px;line-height:1.05;margin:0 40px 6px 0}
+    .picker .sub{color:var(--giz-suave);margin:0 0 20px;font-size:15px}
+    .picker-close{position:absolute;top:16px;right:16px;width:46px;height:46px;border:2px solid var(--giz-fraco);border-radius:50%;background:transparent;color:var(--giz);font-size:19px;cursor:pointer;line-height:1}
+    .picker-close:hover{border-color:var(--amarelo);color:var(--amarelo)}
+    .picker-opts{display:grid;gap:12px;margin:0 0 20px;padding:0;border:0}
+    .picker-opt{display:flex;align-items:center;gap:14px;border:2px solid var(--giz-fraco);border-radius:12px;padding:16px;cursor:pointer;background:rgba(0,0,0,.18);transition:border-color .18s var(--ease),background .18s var(--ease),transform .18s var(--ease)}
+    .picker-opt:hover{transform:translateY(-1px)}
+    .picker-opt:has(input:checked){border-color:var(--amarelo);background:rgba(255,217,94,.10)}
+    .picker-opt:has(input:focus-visible){outline:3px solid var(--amarelo);outline-offset:2px}
+    .picker-opt input{width:22px;height:22px;accent-color:var(--amarelo);flex:none;margin:0}
+    .picker-opt b{font-family:'Caveat',cursive;font-size:27px;line-height:1;display:block}
+    .picker-opt small{color:var(--giz-suave);font-size:13px}
+    .picker .btn{width:100%;background:var(--amarelo);border-color:var(--amarelo);color:#332a12;font-size:24px}
+    .picker .btn:hover:not(:disabled){background:#ffe68a}
+    /* redesign: placar vira faixa de lousa, respiros e larguras seguras */
+    .score{background:var(--quadro);border:3px solid var(--moldura);border-radius:12px;padding:18px 14px 14px;box-shadow:var(--sombra)}
+    .tabs{border-bottom:2px dashed var(--giz-fraco);padding-bottom:2px}
+    .hero .panel{min-width:0}
+    .q,.msg,.feedback,.explain,.empty,.lead,.hintText{overflow-wrap:anywhere}
+    .toolbar .btn{flex:1 1 auto}
+    #historicoBox{margin:0 0 18px}
+    #historicoBox summary{font-family:'Caveat',cursive;font-weight:700;font-size:25px;cursor:pointer;min-height:44px;display:flex;align-items:center}
+    .chatShell .panel{min-width:0}
+    @media(max-width:540px){
+      .wordmark{font-size:28px;white-space:normal}
+      .brandline .mark{width:46px;height:46px}
+      .topbar{margin-bottom:16px}
+      .langbtn{padding:9px 13px;font-size:14.5px}
+      .picker{padding:24px 20px 20px;border-width:8px}
+      .picker h2{font-size:32px}
+      .score{gap:16px;padding:14px 8px 10px}
+      .stat b{font-size:33px}
+      .toolbar .btn{flex:1 1 100%}
+      .miniActions .btn{flex:1 1 auto}
+      .messages{min-height:280px}
+    }
+    @media (prefers-reduced-motion:reduce){.brandline .mark{animation:none!important}.picker,.langmenu{animation:none}}
 </style>
 </head>
 <body>
   <main class="wrap">
+    <header class="topbar">
+      <div class="brandline">
+        <svg class="mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><rect x="2" y="2" width="36" height="36" rx="4" fill="#243b32" stroke="#7a5230" stroke-width="4"/><text x="20" y="29" text-anchor="middle" font-family="Caveat,cursive" font-size="26" font-weight="700" fill="#ffd95e">?</text></svg>
+        <div><span class="wordmark" data-i18n="brandName">Quiz on the Chalkboard</span><span class="brandtag" data-i18n="brandTag">AI study agent — free, no account</span></div>
+      </div>
+      <div class="langwrap">
+        <button class="langbtn" id="langBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu" data-i18n-aria="langBtnAria" aria-label="Change language">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 3.9 5.6 3.9 9S14.6 18.5 12 21c-2.6-2.5-3.9-5.6-3.9-9S9.4 5.5 12 3z"/></svg>
+          <span id="langBtnLabel">English</span>
+          <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7"/></svg>
+        </button>
+        <div class="langmenu" id="langMenu" role="menu" hidden data-i18n-aria="langMenuAria" aria-label="Language">
+          <button class="langopt" type="button" role="menuitemradio" aria-checked="true" data-lang-opt="en"><span><span>English</span><small>Default language</small></span><span class="tick" aria-hidden="true">✓</span></button>
+          <button class="langopt" type="button" role="menuitemradio" aria-checked="false" data-lang-opt="pt-BR"><span><span>Português (BR)</span><small>Português do Brasil</small></span><span class="tick" aria-hidden="true">✓</span></button>
+        </div>
+      </div>
+    </header>
+
     <section class="hero">
       <div class="panel">
-        <div class="pill">combinado do dia: a IA pergunta, você pensa</div>
-        <div class="brand"><svg class="mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><rect x="2" y="2" width="36" height="36" rx="4" fill="#243b32" stroke="#7a5230" stroke-width="4"/><text x="20" y="29" text-anchor="middle" font-family="Caveat,cursive" font-size="26" font-weight="700" fill="#ffd95e">?</text></svg><h1>Quiz na lousa</h1></div>
-        <p class="lead">Digite qualquer categoria para criar quizzes, ou converse com a IA como uma assistente gentil para estudar, tirar dúvidas e pedir explicações.</p>
+        <div class="pill" data-i18n="pill">today's deal: the AI asks, you think</div>
+        <h1 data-i18n="headline">The AI asks. You think.</h1>
+        <p class="lead" data-i18n="lead">Type any category to create a quiz, or chat with the AI as a friendly study assistant to learn, ask questions and get explanations.</p>
         <div class="agent">
-          <div class="bot">IA</div>
-          <div><b>Professora de plantão: OpenRouter + Qwen, de graça</b><div class="small">A mesma IA cria quizzes e conversa. Se o Qwen grátis estiver cheio, o backend tenta outro modelo gratuito automaticamente.</div></div>
+          <div class="bot" data-i18n="botBadge">AI</div>
+          <div><b data-i18n="agentTitle">Teacher on duty: OpenRouter + Qwen, free</b><div class="small" data-i18n="agentText">The same AI creates quizzes and chats with you. If free Qwen is busy, the backend automatically tries another free model.</div></div>
         </div>
       </div>
 
       <div class="panel">
         <form class="form" id="agentForm">
           <div>
-            <label class="label" for="categoria">Categoria/tema do quiz</label>
-            <input class="input" id="categoria" placeholder="Ex.: divisores, álgebra, história do Brasil, inglês, ciências..." />
+            <label class="label" for="categoria" data-i18n="categoryLabel">Quiz category / topic</label>
+            <input class="input" id="categoria" data-i18n-ph="categoryPh" placeholder="E.g.: divisors, algebra, world history, science..." />
           </div>
           <div class="row">
-            <div><label class="label" for="quantidade">Quantidade</label><select class="select" id="quantidade"><option>3</option><option selected>6</option><option>8</option><option>10</option></select></div>
-            <div><label class="label" for="nivel">Nível</label><select class="select" id="nivel"><option>fácil</option><option selected>médio</option><option>difícil</option></select></div>
+            <div><label class="label" for="quantidade" data-i18n="quantityLabel">How many questions</label><select class="select" id="quantidade"><option>3</option><option selected>6</option><option>8</option><option>10</option></select></div>
+            <div><label class="label" for="nivel" data-i18n="levelLabel">Level</label><select class="select" id="nivel"><option value="easy" data-i18n="levelEasy">easy</option><option value="medium" selected data-i18n="levelMedium">medium</option><option value="hard" data-i18n="levelHard">hard</option></select></div>
           </div>
           <div>
-            <label class="label" for="instrucoes">Instruções extras para o agente</label>
-            <textarea class="textarea" id="instrucoes" placeholder="Ex.: faça perguntas curtas, aceite respostas equivalentes, explique passo a passo..."></textarea>
+            <label class="label" for="instrucoes" data-i18n="instructionsLabel">Extra instructions for the agent</label>
+            <textarea class="textarea" id="instrucoes" data-i18n-ph="instructionsPh" placeholder="E.g.: keep questions short, accept equivalent answers, explain step by step..."></textarea>
           </div>
-          <label class="checkweb"><input type="checkbox" id="pesquisarQuiz" /> 🌐 pesquisar na web antes de gerar (fontes públicas grátis)</label>
-          <button class="btn" id="generateBtn" type="submit">Gerar quiz com IA</button>
-          <button class="btn secondary" id="mathDemo" type="button">Usar demo local de matemática</button>
+          <label class="checkweb"><input type="checkbox" id="pesquisarQuiz" /> <span data-i18n="researchLabel">🌐 research the web before generating (free public sources)</span></label>
+          <button class="btn" id="generateBtn" type="submit" data-i18n="generateBtn">Generate quiz with AI</button>
+          <button class="btn secondary" id="mathDemo" type="button" data-i18n="mathDemoBtn">Use the local math demo</button>
         </form>
       </div>
     </section>
 
     <div class="tabs" role="tablist">
-      <button class="tab active" id="tabQuiz" type="button" role="tab" aria-selected="true" aria-controls="quizView">Criar Quiz</button>
-      <button class="tab" id="tabChat" type="button" role="tab" aria-selected="false" aria-controls="chatView">Conversar com IA</button>
+      <button class="tab active" id="tabQuiz" type="button" role="tab" aria-selected="true" aria-controls="quizView" data-i18n="tabQuiz">Create Quiz</button>
+      <button class="tab" id="tabChat" type="button" role="tab" aria-selected="false" aria-controls="chatView" data-i18n="tabChat">Chat with AI</button>
     </div>
 
     <section id="quizView" class="view active" role="tabpanel" aria-labelledby="tabQuiz">
-    <section class="score" aria-label="Pontuação">
-      <div class="stat"><b id="okCount">0</b><span>certas</span></div>
-      <div class="stat"><b id="answeredCount">0</b><span>respondidas</span></div>
-      <div class="stat"><b id="totalCount">0</b><span>questões</span></div>
-      <div class="stat"><b id="percentCount">0%</b><span>aproveitamento</span></div>
+    <section class="score" id="scoreBar" data-i18n-aria="scoreAria" aria-label="Score">
+      <div class="stat"><b id="okCount">0</b><span data-i18n="statCorrect">correct</span></div>
+      <div class="stat"><b id="answeredCount">0</b><span data-i18n="statAnswered">answered</span></div>
+      <div class="stat"><b id="totalCount">0</b><span data-i18n="statQuestions">questions</span></div>
+      <div class="stat"><b id="percentCount">0%</b><span data-i18n="statAccuracy">accuracy</span></div>
     </section>
 
     <div class="toolbar">
-      <button class="btn ok" id="checkAll" disabled>Corrigir todas com IA</button>
-      <button class="btn secondary" id="newSame" disabled>Novo quiz na mesma categoria</button>
-      <button class="btn secondary" id="reset" disabled>Limpar respostas</button>
+      <button class="btn ok" id="checkAll" disabled data-i18n="checkAllBtn">Grade all with AI</button>
+      <button class="btn secondary" id="newSame" disabled data-i18n="newSameBtn">New quiz, same category</button>
+      <button class="btn secondary" id="reset" disabled data-i18n="resetBtn">Clear answers</button>
     </div>
 
     <details class="panel" id="historicoBox" hidden>
-      <summary>📚 Histórico e revisão de erros</summary>
+      <summary data-i18n="historyTitle">📚 History &amp; error review</summary>
       <div id="historicoLista"></div>
-      <button class="btn secondary" id="limparHistorico" type="button">Apagar histórico</button>
+      <button class="btn secondary" id="limparHistorico" type="button" data-i18n="historyClearBtn">Delete history</button>
     </details>
 
-    <section id="quiz" class="grid"><div class="empty">Digite uma categoria e clique em <b>Gerar quiz com IA</b>.</div></section>
+    <section id="quiz" class="grid"><div class="empty" id="quizEmpty" data-i18n-html="emptyInitial">Type a category and click <b>Generate quiz with AI</b>.</div></section>
     </section>
 
     <section id="chatView" class="view" role="tabpanel" aria-labelledby="tabChat">
       <div class="chatShell">
         <div class="panel">
-          <h2 style="margin-top:0">Personalizar a IA</h2>
-          <label class="label" for="userName">Seu nome / como quer ser chamado</label>
-          <input class="input" id="userName" placeholder="Ex.: Luke" />
+          <h2 style="margin-top:0" data-i18n="personalizeTitle">Personalize the AI</h2>
+          <label class="label" for="userName" data-i18n="userNameLabel">Your name / what to call you</label>
+          <input class="input" id="userName" data-i18n-ph="userNamePh" placeholder="E.g.: Sam" />
           <div class="memoryBox">
-            <label class="label" for="memory">O que a IA deve lembrar neste navegador?</label>
-            <textarea class="textarea" id="memory" placeholder="Ex.: eu gosto de explicações simples; estou aprendendo álgebra; prefiro exemplos curtos..."></textarea>
-            <div class="hintText">Essa memória fica salva só no seu navegador com localStorage. Ela ajuda a IA a responder de um jeito mais parecido com você.</div>
+            <label class="label" for="memory" data-i18n="memoryLabel">What should the AI remember in this browser?</label>
+            <textarea class="textarea" id="memory" data-i18n-ph="memoryPh" placeholder="E.g.: I like simple explanations; I'm learning algebra; I prefer short examples..."></textarea>
+            <div class="hintText" data-i18n="memoryHint">This memory stays only in your browser (localStorage). It helps the AI answer in a way that fits you.</div>
           </div>
           <div class="toolbar">
-            <button class="btn secondary" id="saveMemory" type="button">Salvar memória</button>
-            <button class="btn secondary" id="clearChat" type="button">Limpar conversa</button>
+            <button class="btn secondary" id="saveMemory" type="button" data-i18n="saveMemoryBtn">Save memory</button>
+            <button class="btn secondary" id="clearChat" type="button" data-i18n="clearChatBtn">Clear conversation</button>
           </div>
         </div>
         <div class="panel chatBox">
-          <div class="messages" id="messages" aria-live="polite" aria-label="Conversa com a IA"></div>
+          <div class="messages" id="messages" aria-live="polite" data-i18n-aria="messagesAria" aria-label="Chat with the AI"></div>
           <div id="anexosBox"></div>
           <form class="chatForm" id="chatForm">
-            <button class="btn secondary btn-ico" id="btnAnexo" type="button" aria-label="Anexar arquivo" title="Anexar arquivo (txt, md, csv, json, pdf)">📎</button>
-            <input class="input" id="chatInput" aria-label="Mensagem para a IA" placeholder="Converse com a IA... Ex.: me explica fatoração de um jeito fácil" autocomplete="off" />
-            <button class="btn secondary btn-ico" id="btnWeb" type="button" aria-label="Pesquisar na web antes de responder" aria-pressed="false" title="Pesquisar na web antes de responder esta mensagem">🌐</button>
-            <button class="btn" id="sendChat" type="submit" disabled>Enviar</button>
+            <button class="btn secondary btn-ico" id="btnAnexo" type="button" data-i18n-aria="attachAria" data-i18n-title="attachTitle" aria-label="Attach a file" title="Attach a file (txt, md, csv, json, pdf)">📎</button>
+            <input class="input" id="chatInput" data-i18n-aria="chatInputAria" data-i18n-ph="chatInputPh" aria-label="Message to the AI" placeholder="Chat with the AI... E.g.: explain factoring in an easy way" autocomplete="off" />
+            <button class="btn secondary btn-ico" id="btnWeb" type="button" data-i18n-aria="webAria" data-i18n-title="webTitle" aria-label="Research the web before answering" aria-pressed="false" title="Research the web before answering this message">🌐</button>
+            <button class="btn" id="sendChat" type="submit" disabled data-i18n="sendBtn">Send</button>
             <input type="file" id="fileInput" hidden multiple accept=".txt,.md,.csv,.json,.pdf,text/plain,application/pdf" />
           </form>
-          <div class="hintText">📎 extrai o conteúdo (txt, md, csv, json e pdf) e entrega pra IA junto com a tua mensagem — só sai quando VOCÊ aperta Enviar. 🌐 pesquisa na web na hora da resposta.</div>
+          <div class="hintText" data-i18n="attachHint">📎 extracts the content (txt, md, csv, json and pdf) and hands it to the AI with your message — it only leaves when YOU press Send. 🌐 researches the web when answering.</div>
         </div>
       </div>
     </section>
 
-    <p class="footer">Segurança: chaves de API ficam no backend da Vercel, não no navegador. IA grátis com limite de 40 usos/dia por pessoa.</p>
+    <p class="footer" data-i18n="footer">Security: API keys stay on the Vercel backend, never in the browser. Free AI with a limit of 40 uses/day per person.</p>
   </main>
+
+  <div class="picker-backdrop" id="langPicker" hidden>
+    <div class="picker" role="dialog" aria-modal="true" aria-labelledby="pickerTitle" aria-describedby="pickerSub">
+      <button class="picker-close" id="pickerClose" type="button" aria-label="Close and keep English">✕</button>
+      <svg class="mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><rect x="2" y="2" width="36" height="36" rx="4" fill="#243b32" stroke="#7a5230" stroke-width="4"/><text x="20" y="29" text-anchor="middle" font-family="Caveat,cursive" font-size="26" font-weight="700" fill="#ffd95e">?</text></svg>
+      <h2 id="pickerTitle">Choose your language</h2>
+      <p class="sub" id="pickerSub">Escolha seu idioma · You can change it anytime in the header. / Você pode mudar quando quiser no topo da página.</p>
+      <fieldset class="picker-opts">
+        <legend class="small" style="margin-bottom:10px">Language / Idioma</legend>
+        <label class="picker-opt"><input type="radio" name="pickerLang" value="en" checked /><span><b>English</b><small>Default · quizzes, grading and chat in English</small></span></label>
+        <label class="picker-opt"><input type="radio" name="pickerLang" value="pt-BR" /><span><b>Português (BR)</b><small>Quiz, correção e conversa em português</small></span></label>
+      </fieldset>
+      <button class="btn" id="pickerContinue" type="button">Continue</button>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
+
+/* ═══ i18n da casa: inglês é o original/default; pt-BR completo ═══ */
+const LANG_KEY = 'quiz-agent-lang';
+const STRINGS = {
+  en: {
+    docTitle:'Quiz on the Chalkboard — AI study agent',
+    docDescription:'Study agent: the AI generates open-ended questions on any category, grades free-text answers and chats with you — with a local math grader when the AI is down.',
+    ogDescription:'Type any category: the AI generates open-ended questions, you answer freely and it grades with explanations.',
+    brandName:'Quiz on the Chalkboard', brandTag:'AI study agent — free, no account',
+    langBtnAria:'Change language', langMenuAria:'Language', langName:'English',
+    pill:"today's deal: the AI asks, you think", headline:'The AI asks. You think.',
+    lead:'Type any category to create a quiz, or chat with the AI as a friendly study assistant to learn, ask questions and get explanations.',
+    botBadge:'AI', agentTitle:'Teacher on duty: OpenRouter + Qwen, free',
+    agentText:'The same AI creates quizzes and chats with you. If free Qwen is busy, the backend automatically tries another free model.',
+    categoryLabel:'Quiz category / topic', categoryPh:'E.g.: divisors, algebra, world history, science...',
+    quantityLabel:'How many questions', levelLabel:'Level', levelEasy:'easy', levelMedium:'medium', levelHard:'hard',
+    instructionsLabel:'Extra instructions for the agent',
+    instructionsPh:'E.g.: keep questions short, accept equivalent answers, explain step by step...',
+    researchLabel:'🌐 research the web before generating (free public sources)',
+    generateBtn:'Generate quiz with AI', generatingBtn:'Generating...',
+    mathDemoBtn:'Use the local math demo', tabQuiz:'Create Quiz', tabChat:'Chat with AI',
+    scoreAria:'Score', statCorrect:'correct', statAnswered:'answered', statQuestions:'questions', statAccuracy:'accuracy',
+    checkAllBtn:'Grade all with AI', newSameBtn:'New quiz, same category', resetBtn:'Clear answers',
+    historyTitle:'📚 History & error review', historyClearBtn:'Delete history',
+    emptyInitial:'Type a category and click <b>Generate quiz with AI</b>.',
+    emptyNoQuestions:'The AI returned no questions. Try another category.',
+    personalizeTitle:'Personalize the AI', userNameLabel:'Your name / what to call you', userNamePh:'E.g.: Sam',
+    memoryLabel:'What should the AI remember in this browser?',
+    memoryPh:"E.g.: I like simple explanations; I'm learning algebra; I prefer short examples...",
+    memoryHint:'This memory stays only in your browser (localStorage). It helps the AI answer in a way that fits you.',
+    saveMemoryBtn:'Save memory', clearChatBtn:'Clear conversation', messagesAria:'Chat with the AI',
+    attachAria:'Attach a file', attachTitle:'Attach a file (txt, md, csv, json, pdf)',
+    chatInputAria:'Message to the AI', chatInputPh:'Chat with the AI... E.g.: explain factoring in an easy way',
+    webAria:'Research the web before answering', webTitle:'Research the web before answering this message',
+    sendBtn:'Send',
+    attachHint:'📎 extracts the content (txt, md, csv, json and pdf) and hands it to the AI with your message — it only leaves when YOU press Send. 🌐 researches the web when answering.',
+    footer:'Security: API keys stay on the Vercel backend, never in the browser. Free AI with a limit of 40 uses/day per person.',
+    waiting:'Waiting for your answer.', answerPh:'Type your answer freely...',
+    answerAria:n=>'Your answer to question '+n, gradeBtn:'Grade with AI', hintBtn:'Hint',
+    noHint:'No hint for this question.', typeFirst:'Type an answer before grading.',
+    grading:'Grading with AI...', correctPrefix:'✅ Correct! ', notYetPrefix:'❌ Not yet. ',
+    localConfirmed:'The local grader confirmed it.', localRejected:'The local grader did not accept that answer.',
+    expectedAnswer:'Expected answer: ',
+    generateFail:'Failed to generate the quiz.', gradeFail:'Grading failed.', chatFail:'Failed to chat with the AI.',
+    quizGenerated:m=>'Quiz generated by the AI'+(m?' ('+m+')':'')+'.',
+    fallbackToast:'AI not configured — here is the local demo instead.',
+    aiBusyToast:msg=>'⚠️ '+msg+' — the AI is probably busy. Try again in a few seconds or use the local demo.',
+    demoLoaded:'Local demo loaded.', demoCategory:'basic math',
+    restoredToast:'📚 Quiz restored from where you left off.',
+    memorySaved:'Memory saved in this browser.', chatCleared:'Conversation cleared.',
+    historyCleared:'History deleted.', generateFirst:'Generate a quiz first.',
+    greeting:name=>'Hi'+(name?', '+name:'')+'! 😊 I am the teacher on duty: I explain subjects, create quizzes on the chalkboard and answer questions. What shall we study today?',
+    chatError:msg=>'Sorry, I had a problem answering just now. Try again in a few seconds. Detail: '+msg,
+    chatNoAnswer:'I could not answer right now.',
+    attachedPlaceholder:names=>'[attached file: '+names+']', profilePrefix:'User name: ',
+    charsLabel:'chars', truncatedLabel:'truncated', downloadTitle:'Download as .txt',
+    downloadAria:'Download attachment as .txt', removeTitle:'Remove attachment', removeAria:'Remove attachment',
+    extracting:name=>'Extracting "'+name+'"...',
+    extracted:(name,n)=>'"'+name+'" extracted: '+n.toLocaleString('en-US')+' characters. Use the ⬇ on the chip to download it as TXT, or press Send to hand it to the AI.',
+    pdfLoadFail:'could not load the PDF reader', readFail:'could not read the file',
+    unsupportedFormat:'format not supported yet — use txt, md, csv, json or pdf',
+    noTextInFile:'no text found in that file',
+    historyLine:(h)=>h.certas+'/'+h.total+' correct ('+h.respondidas+' answered)',
+    historyReview:'Review: ',
+    pickerContinue:'Continue'
+  },
+  'pt-BR': {
+    docTitle:'Quiz na Lousa — agente de estudos',
+    docDescription:'Agente de estudos: a IA gera questões abertas de qualquer categoria, corrige respostas livres e conversa — com corretor local de matemática quando a IA cai.',
+    ogDescription:'Digite qualquer categoria: a IA gera questões abertas, você responde livremente e ela corrige explicando.',
+    brandName:'Quiz na lousa', brandTag:'agente de estudos com IA — grátis, sem conta',
+    langBtnAria:'Mudar idioma', langMenuAria:'Idioma', langName:'Português (BR)',
+    pill:'combinado do dia: a IA pergunta, você pensa', headline:'A IA pergunta. Você pensa.',
+    lead:'Digite qualquer categoria para criar quizzes, ou converse com a IA como uma assistente gentil para estudar, tirar dúvidas e pedir explicações.',
+    botBadge:'IA', agentTitle:'Professora de plantão: OpenRouter + Qwen, de graça',
+    agentText:'A mesma IA cria quizzes e conversa. Se o Qwen grátis estiver cheio, o backend tenta outro modelo gratuito automaticamente.',
+    categoryLabel:'Categoria/tema do quiz', categoryPh:'Ex.: divisores, álgebra, história do Brasil, inglês, ciências...',
+    quantityLabel:'Quantidade', levelLabel:'Nível', levelEasy:'fácil', levelMedium:'médio', levelHard:'difícil',
+    instructionsLabel:'Instruções extras para o agente',
+    instructionsPh:'Ex.: faça perguntas curtas, aceite respostas equivalentes, explique passo a passo...',
+    researchLabel:'🌐 pesquisar na web antes de gerar (fontes públicas grátis)',
+    generateBtn:'Gerar quiz com IA', generatingBtn:'Gerando...',
+    mathDemoBtn:'Usar demo local de matemática', tabQuiz:'Criar Quiz', tabChat:'Conversar com IA',
+    scoreAria:'Pontuação', statCorrect:'certas', statAnswered:'respondidas', statQuestions:'questões', statAccuracy:'aproveitamento',
+    checkAllBtn:'Corrigir todas com IA', newSameBtn:'Novo quiz na mesma categoria', resetBtn:'Limpar respostas',
+    historyTitle:'📚 Histórico e revisão de erros', historyClearBtn:'Apagar histórico',
+    emptyInitial:'Digite uma categoria e clique em <b>Gerar quiz com IA</b>.',
+    emptyNoQuestions:'A IA não retornou perguntas. Tente outra categoria.',
+    personalizeTitle:'Personalizar a IA', userNameLabel:'Seu nome / como quer ser chamado', userNamePh:'Ex.: Sam',
+    memoryLabel:'O que a IA deve lembrar neste navegador?',
+    memoryPh:'Ex.: eu gosto de explicações simples; estou aprendendo álgebra; prefiro exemplos curtos...',
+    memoryHint:'Essa memória fica salva só no seu navegador com localStorage. Ela ajuda a IA a responder de um jeito mais parecido com você.',
+    saveMemoryBtn:'Salvar memória', clearChatBtn:'Limpar conversa', messagesAria:'Conversa com a IA',
+    attachAria:'Anexar arquivo', attachTitle:'Anexar arquivo (txt, md, csv, json, pdf)',
+    chatInputAria:'Mensagem para a IA', chatInputPh:'Converse com a IA... Ex.: me explica fatoração de um jeito fácil',
+    webAria:'Pesquisar na web antes de responder', webTitle:'Pesquisar na web antes de responder esta mensagem',
+    sendBtn:'Enviar',
+    attachHint:'📎 extrai o conteúdo (txt, md, csv, json e pdf) e entrega pra IA junto com a tua mensagem — só sai quando VOCÊ aperta Enviar. 🌐 pesquisa na web na hora da resposta.',
+    footer:'Segurança: chaves de API ficam no backend da Vercel, não no navegador. IA grátis com limite de 40 usos/dia por pessoa.',
+    waiting:'Aguardando resposta.', answerPh:'Digite sua resposta livremente...',
+    answerAria:n=>'Sua resposta para a questão '+n, gradeBtn:'Corrigir com IA', hintBtn:'Dica',
+    noHint:'Sem dica para esta pergunta.', typeFirst:'Digite uma resposta antes de corrigir.',
+    grading:'Corrigindo com IA...', correctPrefix:'✅ Correto! ', notYetPrefix:'❌ Ainda não. ',
+    localConfirmed:'Correção local confirmou.', localRejected:'Correção local não aceitou essa resposta.',
+    expectedAnswer:'Resposta esperada: ',
+    generateFail:'Falha ao gerar quiz.', gradeFail:'Falha na correção.', chatFail:'Falha ao conversar com IA.',
+    quizGenerated:m=>'Quiz gerado pela IA'+(m?' ('+m+')':'')+'.',
+    fallbackToast:'IA não configurada — mostrei a demo local.',
+    aiBusyToast:msg=>'⚠️ '+msg+' — a IA deve estar cheia. Tenta de novo em alguns segundos ou use a demo local.',
+    demoLoaded:'Demo local carregada.', demoCategory:'matemática básica',
+    restoredToast:'📚 Quiz restaurado de onde você parou.',
+    memorySaved:'Memória salva neste navegador.', chatCleared:'Conversa limpa.',
+    historyCleared:'Histórico apagado.', generateFirst:'Gere um quiz primeiro.',
+    greeting:name=>'Oi'+(name?', '+name:'')+'! 😊 Sou a professora de plantão: explico matérias, crio quizzes na lousa e tiro dúvidas. O que vamos estudar hoje?',
+    chatError:msg=>'Desculpa, tive um problema para responder agora. Tenta de novo em alguns segundos. Detalhe: '+msg,
+    chatNoAnswer:'Não consegui responder agora.',
+    attachedPlaceholder:names=>'[arquivo anexado: '+names+']', profilePrefix:'Nome do usuário: ',
+    charsLabel:'car.', truncatedLabel:'truncado', downloadTitle:'Baixar como .txt',
+    downloadAria:'Baixar anexo como .txt', removeTitle:'Remover anexo', removeAria:'Remover anexo',
+    extracting:name=>'Extraindo "'+name+'"...',
+    extracted:(name,n)=>'"'+name+'" extraído: '+n.toLocaleString('pt-BR')+' caracteres. Usa o ⬇ no chip pra baixar como TXT, ou aperta Enviar pra mandar pra IA.',
+    pdfLoadFail:'não consegui carregar o leitor de PDF', readFail:'não consegui ler o arquivo',
+    unsupportedFormat:'formato ainda não suportado — usa txt, md, csv, json ou pdf',
+    noTextInFile:'não achei texto nesse arquivo',
+    historyLine:(h)=>h.certas+'/'+h.total+' certas ('+h.respondidas+' respondidas)',
+    historyReview:'Revisar: ',
+    pickerContinue:'Continuar'
+  }
+};
+let currentLang = 'en';
+try { const saved = localStorage.getItem(LANG_KEY); if (saved === 'en' || saved === 'pt-BR') currentLang = saved; } catch(e){}
+function t(key, ...args){ const v = (STRINGS[currentLang] && STRINGS[currentLang][key]) ?? STRINGS.en[key] ?? key; return typeof v === 'function' ? v(...args) : v; }
+
 let questions = [];
 let results = new Map();
 let lastConfig = null;
 let chatMessages = [];
 let quizSessaoId = null;
 
-const demoMath = [
-  {id:'q1', categoria:'Divisores', enunciado:'Quais são os divisores positivos de 18?', respostaEsperada:'1, 2, 3, 6, 9, 18', dica:'Liste os números que dividem 18 sem deixar resto.'},
-  {id:'q2', categoria:'Primo ou composto', enunciado:'17 é primo ou composto?', respostaEsperada:'primo', dica:'Veja quantos divisores positivos ele possui.'},
-  {id:'q3', categoria:'Fatoração prima', enunciado:'Fatore 36 em fatores primos.', respostaEsperada:'2² × 3²', dica:'Quebre 36 em fatores que sejam primos.'},
-  {id:'q4', categoria:'Termos semelhantes', enunciado:'Resolva: 3x + 5x = ?', respostaEsperada:'8x', dica:'Some apenas os coeficientes.'},
-  {id:'q5', categoria:'Multiplicação algébrica', enunciado:'Resolva: 4x × 2x = ?', respostaEsperada:'8x²', dica:'Multiplique os números e depois as letras.'},
-  {id:'q6', categoria:'FCE', enunciado:'Coloque em fator comum: 15x + 10.', respostaEsperada:'5(3x + 2)', dica:'Procure o maior fator comum entre 15 e 10.'}
-];
+const demoMathByLang = {
+  en: [
+    {id:'q1', categoria:'Divisors', enunciado:'What are the positive divisors of 18?', respostaEsperada:'1, 2, 3, 6, 9, 18', dica:'List the numbers that divide 18 with no remainder.'},
+    {id:'q2', categoria:'Prime or composite', enunciado:'Is 17 prime or composite?', respostaEsperada:'prime', dica:'Check how many positive divisors it has.'},
+    {id:'q3', categoria:'Prime factorization', enunciado:'Factor 36 into prime factors.', respostaEsperada:'2² × 3²', dica:'Break 36 down into factors that are prime.'},
+    {id:'q4', categoria:'Like terms', enunciado:'Solve: 3x + 5x = ?', respostaEsperada:'8x', dica:'Add only the coefficients.'},
+    {id:'q5', categoria:'Algebraic multiplication', enunciado:'Solve: 4x × 2x = ?', respostaEsperada:'8x²', dica:'Multiply the numbers, then the letters.'},
+    {id:'q6', categoria:'Common factor', enunciado:'Factor out the common factor: 15x + 10.', respostaEsperada:'5(3x + 2)', dica:'Find the greatest common factor of 15 and 10.'}
+  ],
+  'pt-BR': [
+    {id:'q1', categoria:'Divisores', enunciado:'Quais são os divisores positivos de 18?', respostaEsperada:'1, 2, 3, 6, 9, 18', dica:'Liste os números que dividem 18 sem deixar resto.'},
+    {id:'q2', categoria:'Primo ou composto', enunciado:'17 é primo ou composto?', respostaEsperada:'primo', dica:'Veja quantos divisores positivos ele possui.'},
+    {id:'q3', categoria:'Fatoração prima', enunciado:'Fatore 36 em fatores primos.', respostaEsperada:'2² × 3²', dica:'Quebre 36 em fatores que sejam primos.'},
+    {id:'q4', categoria:'Termos semelhantes', enunciado:'Resolva: 3x + 5x = ?', respostaEsperada:'8x', dica:'Some apenas os coeficientes.'},
+    {id:'q5', categoria:'Multiplicação algébrica', enunciado:'Resolva: 4x × 2x = ?', respostaEsperada:'8x²', dica:'Multiplique os números e depois as letras.'},
+    {id:'q6', categoria:'FCE', enunciado:'Coloque em fator comum: 15x + 10.', respostaEsperada:'5(3x + 2)', dica:'Procure o maior fator comum entre 15 e 10.'}
+  ]
+};
+function demoMath(){ return demoMathByLang[currentLang] || demoMathByLang.en; }
 
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 4500); }
 function escapeHtml(s){ return String(s??'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-function setBusy(btn, busy, text){ btn.disabled = busy; btn.innerHTML = busy ? `<span class="loading"></span> ${text}` : text; }
+function setBusy(btn, busy, text){ btn.disabled = busy; btn.dataset.busy = busy ? '1' : ''; btn.innerHTML = busy ? `<span class="loading"></span> ${text}` : text; }
 function renderQuiz(list, opts){
   opts = opts || {};
   questions = list.map((q,i)=>({ id:q.id || `q${i+1}`, categoria:q.categoria || 'Quiz', enunciado:q.enunciado || q.pergunta || '', respostaEsperada:q.respostaEsperada || '', dica:q.dica || '' }));
   if(!opts.restaurando){ results.clear(); quizSessaoId = Date.now().toString(36); }
-  if(!questions.length){ $('quiz').innerHTML = '<div class="empty">A IA não retornou perguntas. Tente outra categoria.</div>'; updateScore(); if(!opts.restaurando) salvarQuiz(); return; }
+  if(!questions.length){ $('quiz').innerHTML = '<div class="empty">'+escapeHtml(t('emptyNoQuestions'))+'</div>'; updateScore(); if(!opts.restaurando) salvarQuiz(); return; }
   $('quiz').innerHTML = questions.map((q,i)=>`
     <article class="card" data-id="${escapeHtml(q.id)}">
       <span class="tag">${i+1}. ${escapeHtml(q.categoria)}</span>
       <div class="q">${escapeHtml(q.enunciado)}</div>
-      <input class="input answer" id="ans-${escapeHtml(q.id)}" aria-label="Sua resposta para a questão ${i+1}" placeholder="Digite sua resposta livremente..." autocomplete="off" />
-      <div class="feedback" id="fb-${escapeHtml(q.id)}" aria-live="polite">Aguardando resposta.</div>
+      <input class="input answer" id="ans-${escapeHtml(q.id)}" aria-label="${escapeHtml(t('answerAria', i+1))}" placeholder="${escapeHtml(t('answerPh'))}" autocomplete="off" />
+      <div class="feedback" id="fb-${escapeHtml(q.id)}" aria-live="polite">${escapeHtml(t('waiting'))}</div>
       <div class="miniActions">
-        <button class="btn secondary" type="button" onclick="checkOne('${escapeHtml(q.id)}')">Corrigir com IA</button>
-        <button class="btn secondary" type="button" onclick="showHint('${escapeHtml(q.id)}')">Dica</button>
+        <button class="btn secondary" type="button" onclick="checkOne('${escapeHtml(q.id)}')">${escapeHtml(t('gradeBtn'))}</button>
+        <button class="btn secondary" type="button" onclick="showHint('${escapeHtml(q.id)}')">${escapeHtml(t('hintBtn'))}</button>
       </div>
       <div class="explain" id="ex-${escapeHtml(q.id)}"></div>
     </article>`).join('');
   $('checkAll').disabled = false; $('newSame').disabled = false; $('reset').disabled = false; updateScore();
   if(!opts.restaurando) salvarQuiz();
 }
-function showHint(id){ const q=questions.find(x=>x.id===id); const ex=$('ex-'+id); ex.textContent=q?.dica || 'Sem dica para esta pergunta.'; ex.classList.add('show'); }
+function showHint(id){ const q=questions.find(x=>x.id===id); const ex=$('ex-'+id); ex.textContent=q?.dica || t('noHint'); ex.classList.add('show'); }
 function updateScore(){
   const vals=[...results.values()]; const ok=vals.filter(x=>x.correta).length;
   $('okCount').textContent=ok; $('answeredCount').textContent=vals.length; $('totalCount').textContent=questions.length; $('percentCount').textContent=questions.length?Math.round(ok/questions.length*100)+'%':'0%';
@@ -487,7 +728,7 @@ function renderHistorico(){
   let hist = []; try{ hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]') || []; }catch(e){}
   if(!Array.isArray(hist) || !hist.length){ box.hidden = true; lista.innerHTML = ''; return; }
   box.hidden = false;
-  lista.innerHTML = hist.map(h=>`<div class="hintText"><b>${escapeHtml(h.categoria || 'Quiz')}</b> · ${escapeHtml(String(h.data || '').slice(0,10))} · ${h.certas || 0}/${h.total || 0} certas (${h.respondidas || 0} respondidas)${(h.erros && h.erros.length) ? '<br>Revisar: ' + h.erros.map(e=>escapeHtml(e.enunciado) + (e.respostaEsperada ? ' → <b>' + escapeHtml(e.respostaEsperada) + '</b>' : '')).join('<br>') : ''}</div>`).join('');
+  lista.innerHTML = hist.map(h=>`<div class="hintText"><b>${escapeHtml(h.categoria || 'Quiz')}</b> · ${escapeHtml(String(h.data || '').slice(0,10))} · ${escapeHtml(t('historyLine', {certas:h.certas || 0, total:h.total || 0, respondidas:h.respondidas || 0}))}${(h.erros && h.erros.length) ? '<br>' + escapeHtml(t('historyReview')) + h.erros.map(e=>escapeHtml(e.enunciado) + (e.respostaEsperada ? ' → <b>' + escapeHtml(e.respostaEsperada) + '</b>' : '')).join('<br>') : ''}</div>`).join('');
 }
 function restaurarQuiz(){
   let s; try{ s = JSON.parse(localStorage.getItem(QUIZ_KEY) || 'null'); }catch(e){ return false; }
@@ -517,50 +758,50 @@ function restaurarQuiz(){
     }
   });
   updateScore();
-  toast('📚 Quiz restaurado de onde você parou.');
+  toast(t('restoredToast'));
   return true;
 }
 async function generateQuiz(config){
   lastConfig = config;
   try{ localStorage.setItem('aiLastCategoria', config.categoria || ''); }catch(e){}
-  const btn=$('generateBtn'); setBusy(btn,true,'Gerando...');
+  const btn=$('generateBtn'); setBusy(btn,true,t('generatingBtn'));
   try{
-    const r = await fetch('/api/quiz', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...config, pesquisar:$('pesquisarQuiz').checked})});
+    const r = await fetch('/api/quiz', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...config, lang:currentLang, pesquisar:$('pesquisarQuiz').checked})});
     const data = await r.json();
-    if(!r.ok) throw new Error(data.error || 'Falha ao gerar quiz.');
-    renderQuiz(data.questoes || []); toast(data.fonte === 'fallback' ? 'IA não configurada — mostrei a demo local.' : 'Quiz gerado pela IA' + (data.modelo ? ' ('+data.modelo.split('/')[0]+')' : '') + '.');
-  }catch(e){ toast('⚠️ ' + e.message + ' — a IA deve estar cheia. Tenta de novo em alguns segundos ou use a demo local.'); }
-  finally{ setBusy(btn,false,'Gerar quiz com IA'); }
+    if(!r.ok) throw new Error(data.error || t('generateFail'));
+    renderQuiz(data.questoes || []); toast(data.fonte === 'fallback' ? t('fallbackToast') : t('quizGenerated', data.modelo ? data.modelo.split('/')[0] : ''));
+  }catch(e){ toast(t('aiBusyToast', e.message)); }
+  finally{ setBusy(btn,false,t('generateBtn')); }
 }
 async function checkOne(id){
   const q=questions.find(x=>x.id===id); if(!q) return;
   const resposta = $('ans-'+id).value.trim(); const fb=$('fb-'+id); const ex=$('ex-'+id);
-  if(!resposta){ fb.className='feedback warn'; fb.textContent='Digite uma resposta antes de corrigir.'; return; }
-  fb.className='feedback warn'; fb.innerHTML='<span class="loading"></span> Corrigindo com IA...';
+  if(!resposta){ fb.className='feedback warn'; fb.textContent=t('typeFirst'); return; }
+  fb.className='feedback warn'; fb.innerHTML='<span class="loading"></span> '+escapeHtml(t('grading'));
   try{
-    const r = await fetch('/api/corrigir', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({questao:q, respostaAluno:resposta})});
-    const data = await r.json(); if(!r.ok) throw new Error(data.error || 'Falha na correção.');
+    const r = await fetch('/api/corrigir', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({questao:q, respostaAluno:resposta, lang:currentLang})});
+    const data = await r.json(); if(!r.ok) throw new Error(data.error || t('gradeFail'));
     results.set(id, {correta: !!data.correta});
     fb.className = 'feedback ' + (data.correta ? 'ok' : 'bad');
-    fb.textContent = (data.correta ? '✅ Correto! ' : '❌ Ainda não. ') + (data.resumo || '');
+    fb.textContent = (data.correta ? t('correctPrefix') : t('notYetPrefix')) + (data.resumo || '');
     ex.textContent = data.explicacao || data.respostaCorreta || '';
     if(ex.textContent) ex.classList.add('show'); updateScore(); salvarQuiz(); registrarHistorico();
   }catch(e){
     const local = localMathCheck(q, resposta); results.set(id,{correta:local.correta});
-    fb.className='feedback '+(local.correta?'ok':'bad'); fb.textContent=(local.correta?'✅ Correto! ':'❌ Ainda não. ')+local.resumo;
+    fb.className='feedback '+(local.correta?'ok':'bad'); fb.textContent=(local.correta?t('correctPrefix'):t('notYetPrefix'))+local.resumo;
     ex.textContent=local.explicacao; ex.classList.add('show'); updateScore(); salvarQuiz(); registrarHistorico();
   }
 }
 function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/²/g,'^2').replace(/[×·]/g,'*').replace(/\s+/g,'').replace(/,/g,'.');}
 function localMathCheck(q, a){
   const n=norm(a), txt=norm(q.enunciado); let ok=false;
-  if(txt.includes('divisores')&&txt.includes('18')) ok=JSON.stringify((a.match(/-?\d+/g)||[]).map(Number).sort((x,y)=>x-y))===JSON.stringify([1,2,3,6,9,18]);
-  else if(txt.includes('17')&&(txt.includes('primo')||txt.includes('composto'))) ok=/primo/i.test(a)&&!/composto/i.test(a);
+  if((txt.includes('divisores')||txt.includes('divisors'))&&txt.includes('18')) ok=JSON.stringify((a.match(/-?\d+/g)||[]).map(Number).sort((x,y)=>x-y))===JSON.stringify([1,2,3,6,9,18]);
+  else if(txt.includes('17')&&(txt.includes('primo')||txt.includes('composto')||txt.includes('prime')||txt.includes('composite'))) ok=/primo|prime/i.test(a)&&!/composto|composite/i.test(a);
   else if(txt.includes('36')) ok=['2^2*3^2','2*2*3*3','3^2*2^2','3*3*2*2'].includes(n);
   else if(txt.includes('3x+5x')) ok=n==='8x';
   else if(txt.includes('4x*2x')) ok=['8x^2','8x2'].includes(n.replace(/\*/g,''));
   else if(txt.includes('15x+10')) ok=n.replace(/\*/g,'')==='5(3x+2)';
-  return {correta:ok, resumo: ok?'Correção local confirmou.':'Correção local não aceitou essa resposta.', explicacao:q.dica || ('Resposta esperada: '+(q.respostaEsperada||''))};
+  return {correta:ok, resumo: ok?t('localConfirmed'):t('localRejected'), explicacao:q.dica || (t('expectedAnswer')+(q.respostaEsperada||''))};
 }
 
 function switchTab(which){
@@ -577,7 +818,7 @@ function loadMemory(){
 function saveMemory(){
   localStorage.setItem('aiUserName', $('userName').value.trim());
   localStorage.setItem('aiMemory', $('memory').value.trim());
-  toast('Memória salva neste navegador.');
+  toast(t('memorySaved'));
 }
 function renderizarSimples(t){
   let s = escapeHtml(String(t||''));
@@ -589,7 +830,7 @@ function renderMessages(){
   const box = $('messages');
   if(!chatMessages.length){
     const name = localStorage.getItem('aiUserName') || '';
-    box.innerHTML = `<div class="msg ai">Oi${name ? ', '+escapeHtml(name) : ''}! 😊 Sou a professora de plantão: explico matérias, crio quizzes na lousa e tiro dúvidas. O que vamos estudar hoje?</div>`;
+    box.innerHTML = `<div class="msg ai">${escapeHtml(t('greeting', name))}</div>`;
     return;
   }
   box.innerHTML = chatMessages.map(m => {
@@ -600,24 +841,24 @@ function renderMessages(){
 }
 async function sendChat(text){
   const anexosPayload = anexosPendentes.map(a=>({nome:a.nome, tipo:a.tipo, conteudo:a.conteudo}));
-  const textoFinal = (text||'').trim() || (anexosPayload.length ? '[arquivo anexado: ' + anexosPayload.map(a=>a.nome).join(', ') + ']' : '');
+  const textoFinal = (text||'').trim() || (anexosPayload.length ? t('attachedPlaceholder', anexosPayload.map(a=>a.nome).join(', ')) : '');
   if(!textoFinal && !anexosPayload.length) return;
   chatMessages.push({role:'user', content:textoFinal}); try{ localStorage.setItem('chatMessages', JSON.stringify(chatMessages.slice(-16))); }catch(e){} renderMessages();
   const btn=$('sendChat'); setBusy(btn,true,'...');
   try{
-    const perfil = $('userName').value.trim() ? `Nome do usuário: ${$('userName').value.trim()}` : '';
-    const r = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mensagens:chatMessages, perfil, memoria:$('memory').value.trim(), pesquisar:webChat, anexos:anexosPayload})});
+    const perfil = $('userName').value.trim() ? t('profilePrefix') + $('userName').value.trim() : '';
+    const r = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mensagens:chatMessages, perfil, memoria:$('memory').value.trim(), pesquisar:webChat, anexos:anexosPayload, lang:currentLang})});
     const data = await r.json();
-    if(!r.ok) throw new Error(data.error || 'Falha ao conversar com IA.');
-    chatMessages.push({role:'assistant', content:data.texto || 'Não consegui responder agora.'});
+    if(!r.ok) throw new Error(data.error || t('chatFail'));
+    chatMessages.push({role:'assistant', content:data.texto || t('chatNoAnswer')});
     chatMessages = chatMessages.slice(-16);
     localStorage.setItem('chatMessages', JSON.stringify(chatMessages));
     renderMessages();
     limparAnexos();
   }catch(e){
-    chatMessages.push({role:'assistant', content:'Desculpa, tive um problema para responder agora. Tenta de novo em alguns segundos. Detalhe: '+e.message});
+    chatMessages.push({role:'assistant', content:t('chatError', e.message)});
     try{ localStorage.setItem('chatMessages', JSON.stringify(chatMessages.slice(-16))); }catch(e2){} renderMessages();
-  }finally{ setBusy(btn,false,'Enviar'); updateSend(); if(webChat){ webChat=false; $('btnWeb').classList.remove('on'); $('btnWeb').setAttribute('aria-pressed','false'); } }
+  }finally{ setBusy(btn,false,t('sendBtn')); updateSend(); if(webChat){ webChat=false; $('btnWeb').classList.remove('on'); $('btnWeb').setAttribute('aria-pressed','false'); } }
 }
 
 // ===================== 📎 ANEXOS + 🌐 WEB (composer do chat) =====================
@@ -629,7 +870,7 @@ function updateSend(){
   $('sendChat').disabled = !tem;
 }
 function renderAnexos(){
-  $('anexosBox').innerHTML = anexosPendentes.map((a,i)=>`<div class="anexo-chip">📎 <b title="${escapeHtml(a.nome)}">${escapeHtml(a.nome)}</b> <small>${a.chars.toLocaleString('pt-BR')} car.${a.truncado?' · truncado':''}</small><button type="button" title="Baixar como .txt" aria-label="Baixar anexo como .txt" data-baixar="${i}">⬇</button><button type="button" title="Remover anexo" aria-label="Remover anexo" data-remover="${i}">✖</button></div>`).join('');
+  $('anexosBox').innerHTML = anexosPendentes.map((a,i)=>`<div class="anexo-chip">📎 <b title="${escapeHtml(a.nome)}">${escapeHtml(a.nome)}</b> <small>${a.chars.toLocaleString(currentLang)} ${escapeHtml(t('charsLabel'))}${a.truncado?' · '+escapeHtml(t('truncatedLabel')):''}</small><button type="button" title="${escapeHtml(t('downloadTitle'))}" aria-label="${escapeHtml(t('downloadAria'))}" data-baixar="${i}">⬇</button><button type="button" title="${escapeHtml(t('removeTitle'))}" aria-label="${escapeHtml(t('removeAria'))}" data-remover="${i}">✖</button></div>`).join('');
   $('anexosBox').querySelectorAll('[data-remover]').forEach(b=>b.onclick=()=>{ anexosPendentes.splice(+b.dataset.remover,1); renderAnexos(); updateSend(); });
   $('anexosBox').querySelectorAll('[data-baixar]').forEach(b=>b.onclick=()=>baixarAnexo(+b.dataset.baixar));
   updateSend();
@@ -650,7 +891,7 @@ function carregarPdfJs(){
     const s=document.createElement('script');
     s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
     s.onload=()=>{ window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; resolve(); };
-    s.onerror=()=>reject(new Error('não consegui carregar o leitor de PDF'));
+    s.onerror=()=>reject(new Error(t('pdfLoadFail')));
     document.head.appendChild(s);
   });
 }
@@ -670,21 +911,21 @@ async function extrairArquivo(file){
     return {nome, tipo:'pdf', conteudo:txt.trim()};
   }
   if(/\.(txt|md|csv|json|log|xml|html?)$/.test(baixo) || (file.type||'').startsWith('text/')){
-    const txt=await new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result||'')); fr.onerror=()=>rej(new Error('não consegui ler o arquivo')); fr.readAsText(file); });
+    const txt=await new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result||'')); fr.onerror=()=>rej(new Error(t('readFail'))); fr.readAsText(file); });
     return {nome, tipo:(baixo.split('.').pop()||'txt'), conteudo:txt};
   }
-  throw new Error('formato ainda não suportado — usa txt, md, csv, json ou pdf');
+  throw new Error(t('unsupportedFormat'));
 }
 async function processarFiles(files){
   for(const file of files){
     try{
-      toast('Extraindo "'+file.name+'"...');
+      toast(t('extracting', file.name));
       const {nome, tipo, conteudo} = await extrairArquivo(file);
-      if(!conteudo || !conteudo.trim()) throw new Error('não achei texto nesse arquivo');
+      if(!conteudo || !conteudo.trim()) throw new Error(t('noTextInFile'));
       const truncado = conteudo.length > LIM_ANEXO;
       anexosPendentes.push({nome, tipo, conteudo: truncado ? conteudo.slice(0,LIM_ANEXO) : conteudo, chars: Math.min(conteudo.length, LIM_ANEXO), truncado});
       renderAnexos();
-      toast('"'+nome+'" extraído: '+Math.min(conteudo.length,LIM_ANEXO).toLocaleString('pt-BR')+' caracteres. Usa o ⬇ no chip pra baixar como TXT, ou aperta Enviar pra mandar pra IA.');
+      toast(t('extracted', nome, Math.min(conteudo.length,LIM_ANEXO)));
     }catch(e){ toast('⚠️ "'+file.name+'": '+e.message); }
   }
 }
@@ -694,23 +935,140 @@ $('btnWeb').onclick=()=>{ webChat=!webChat; $('btnWeb').classList.toggle('on', w
 $('chatInput').addEventListener('input', updateSend);
 
 $('agentForm').addEventListener('submit', e=>{ e.preventDefault(); generateQuiz({categoria:$('categoria').value, quantidade:Number($('quantidade').value), nivel:$('nivel').value, instrucoes:$('instrucoes').value}); });
-$('mathDemo').onclick=()=>{ lastConfig={categoria:'matemática básica', quantidade:6, nivel:'médio'}; renderQuiz(demoMath); toast('Demo local carregada.'); };
+$('mathDemo').onclick=()=>{ lastConfig={categoria:t('demoCategory'), quantidade:6, nivel:'medium', demo:true}; renderQuiz(demoMath()); toast(t('demoLoaded')); };
 $('checkAll').onclick=async()=>{ for(const q of questions) await checkOne(q.id); };
-$('newSame').onclick=()=> lastConfig ? generateQuiz(lastConfig) : toast('Gere um quiz primeiro.');
-$('reset').onclick=()=>{ results.clear(); questions.forEach(q=>{ $('ans-'+q.id).value=''; $('fb-'+q.id).className='feedback'; $('fb-'+q.id).textContent='Aguardando resposta.'; $('ex-'+q.id).classList.remove('show'); $('ex-'+q.id).textContent=''; }); updateScore(); salvarQuiz(); };
+$('newSame').onclick=()=> lastConfig ? generateQuiz(lastConfig) : toast(t('generateFirst'));
+$('reset').onclick=()=>{ results.clear(); questions.forEach(q=>{ $('ans-'+q.id).value=''; $('fb-'+q.id).className='feedback'; $('fb-'+q.id).textContent=t('waiting'); $('ex-'+q.id).classList.remove('show'); $('ex-'+q.id).textContent=''; }); updateScore(); salvarQuiz(); };
 $('quiz').addEventListener('input', e=>{ if(e.target.classList && e.target.classList.contains('answer')) salvarQuiz(); });
-$('limparHistorico').onclick=()=>{ try{ localStorage.removeItem(HIST_KEY); }catch(e){} renderHistorico(); toast('Histórico apagado.'); };
+$('limparHistorico').onclick=()=>{ try{ localStorage.removeItem(HIST_KEY); }catch(e){} renderHistorico(); toast(t('historyCleared')); };
 $('tabQuiz').onclick=()=>switchTab('quiz');
 $('tabChat').onclick=()=>switchTab('chat');
 $('saveMemory').onclick=saveMemory;
-$('clearChat').onclick=()=>{ chatMessages=[]; localStorage.removeItem('chatMessages'); renderMessages(); toast('Conversa limpa.'); };
+$('clearChat').onclick=()=>{ chatMessages=[]; localStorage.removeItem('chatMessages'); renderMessages(); toast(t('chatCleared')); };
 $('chatForm').addEventListener('submit', e=>{ e.preventDefault(); const text=$('chatInput').value.trim(); if(!text && !anexosPendentes.length) return; $('chatInput').value=''; sendChat(text); });
+
+/* ═══ aplicar idioma: estático (data-i18n) + dinâmico, sem perder estado ═══ */
+function applyLang(lang){
+  currentLang = (lang === 'pt-BR') ? 'pt-BR' : 'en';
+  document.documentElement.lang = currentLang;
+  document.title = t('docTitle');
+  const md = $('metaDescription'); if(md) md.setAttribute('content', t('docDescription'));
+  const ogt = $('ogTitle'); if(ogt) ogt.setAttribute('content', t('docTitle'));
+  const ogd = $('ogDescription'); if(ogd) ogd.setAttribute('content', t('ogDescription'));
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    if(el.dataset.busy) return;
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach(el=>{ el.innerHTML = t(el.dataset.i18nHtml); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{ el.setAttribute('placeholder', t(el.dataset.i18nPh)); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el=>{ el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el=>{ el.setAttribute('title', t(el.dataset.i18nTitle)); });
+  const lbl = $('langBtnLabel'); if(lbl) lbl.textContent = t('langName');
+  document.querySelectorAll('[data-lang-opt]').forEach(el=>{ el.setAttribute('aria-checked', el.dataset.langOpt === currentLang ? 'true' : 'false'); });
+  /* dinâmico: quiz na lousa mantém respostas/placar; demo troca de idioma junto */
+  if(questions.length){
+    const answers = {}, fbs = {};
+    questions.forEach(q=>{
+      const a = $('ans-'+q.id); if(a) answers[q.id] = a.value;
+      const fb = $('fb-'+q.id), ex = $('ex-'+q.id);
+      fbs[q.id] = { classe: fb ? fb.className : 'feedback', texto: fb ? fb.textContent : '', exTexto: ex ? ex.textContent : '', exAberta: !!(ex && ex.classList.contains('show')) };
+    });
+    if(lastConfig && lastConfig.demo){
+      const demo = demoMath();
+      questions = questions.map(q=> demo.find(d=>d.id===q.id) || q);
+    }
+    renderQuiz(questions, { restaurando:true });
+    questions.forEach(q=>{
+      if(typeof answers[q.id] === 'string' && $('ans-'+q.id)) $('ans-'+q.id).value = answers[q.id];
+      const f = fbs[q.id], fb = $('fb-'+q.id), ex = $('ex-'+q.id);
+      if(f && results.has(q.id) && fb){ fb.className = f.classe; fb.textContent = f.texto; }
+      if(f && ex && f.exTexto){ ex.textContent = f.exTexto; ex.classList.toggle('show', f.exAberta); }
+    });
+    updateScore();
+  } else {
+    const empty = $('quizEmpty'); if(empty) empty.innerHTML = t('emptyInitial');
+  }
+  renderHistorico();
+  if(!chatMessages.length) renderMessages();
+  if(typeof anexosPendentes !== 'undefined' && anexosPendentes.length) renderAnexos();
+}
+function setLang(lang){
+  try{ localStorage.setItem(LANG_KEY, lang === 'pt-BR' ? 'pt-BR' : 'en'); }catch(e){}
+  applyLang(lang);
+}
+/* menu de idioma do header (fluxo normal, nunca sobre logo/botões) */
+function fecharLangMenu(){ const m = $('langMenu'); if(m) m.hidden = true; const b = $('langBtn'); if(b) b.setAttribute('aria-expanded','false'); }
+$('langBtn').onclick = ()=>{
+  const m = $('langMenu'), abrir = m.hidden;
+  m.hidden = !abrir;
+  $('langBtn').setAttribute('aria-expanded', abrir ? 'true' : 'false');
+  if(abrir){ const atual = m.querySelector('[data-lang-opt="'+currentLang+'"]'); if(atual) atual.focus(); }
+};
+document.querySelectorAll('[data-lang-opt]').forEach(el=>{
+  el.onclick = ()=>{ setLang(el.dataset.langOpt); fecharLangMenu(); $('langBtn').focus(); };
+});
+$('langMenu').addEventListener('keydown', e=>{
+  const opts = [...document.querySelectorAll('[data-lang-opt]')];
+  const i = opts.indexOf(document.activeElement);
+  if(e.key === 'Escape'){ fecharLangMenu(); $('langBtn').focus(); }
+  else if(e.key === 'ArrowDown'){ e.preventDefault(); opts[(i+1)%opts.length].focus(); }
+  else if(e.key === 'ArrowUp'){ e.preventDefault(); opts[(i-1+opts.length)%opts.length].focus(); }
+});
+document.addEventListener('click', e=>{
+  const wrap = document.querySelector('.langwrap');
+  if(wrap && !wrap.contains(e.target)) fecharLangMenu();
+});
+document.addEventListener('keydown', e=>{
+  if(e.key === 'Escape' && !$('langMenu').hidden){ fecharLangMenu(); $('langBtn').focus(); }
+});
+/* picker da primeira abertura: English pré-selecionado, fechar = English */
+function fecharPicker(escolha){
+  $('langPicker').hidden = true;
+  setLang(escolha);
+  $('langBtn').focus();
+}
+function mostrarPicker(){
+  const picker = $('langPicker');
+  picker.hidden = false;
+  const radios = [...picker.querySelectorAll('input[name="pickerLang"]')];
+  radios.forEach(r=>{ r.checked = r.value === 'en'; });
+  $('pickerContinue').textContent = STRINGS.en.pickerContinue;
+  const marcado = radios.find(r=>r.checked);
+  if(marcado) marcado.focus();
+}
+document.querySelectorAll('input[name="pickerLang"]').forEach(r=>{
+  r.addEventListener('change', ()=>{
+    if(!r.checked) return;
+    $('pickerContinue').textContent = STRINGS[r.value].pickerContinue;
+    applyLang(r.value); /* prévia imediata; só persiste no Continuar/fechar */
+  });
+});
+$('pickerContinue').onclick = ()=>{
+  const sel = document.querySelector('input[name="pickerLang"]:checked');
+  fecharPicker(sel ? sel.value : 'en');
+};
+$('pickerClose').onclick = ()=>fecharPicker('en');
+$('langPicker').addEventListener('click', e=>{ if(e.target === $('langPicker')) fecharPicker('en'); });
+$('langPicker').addEventListener('keydown', e=>{
+  if(e.key === 'Escape'){ e.preventDefault(); fecharPicker('en'); return; }
+  if(e.key !== 'Tab') return;
+  const focaveis = [...$('langPicker').querySelectorAll('button, input')].filter(el=>!el.disabled);
+  if(!focaveis.length) return;
+  const primeiro = focaveis[0], ultimo = focaveis[focaveis.length-1];
+  if(e.shiftKey && document.activeElement === primeiro){ e.preventDefault(); ultimo.focus(); }
+  else if(!e.shiftKey && document.activeElement === ultimo){ e.preventDefault(); primeiro.focus(); }
+});
+
 loadMemory();
 restaurarQuiz();
 renderHistorico();
 try{ chatMessages = JSON.parse(localStorage.getItem('chatMessages') || '[]') || []; }catch{ chatMessages=[]; }
 renderMessages();
 updateSend();
+applyLang(currentLang);
+let langSalvo = null;
+try{ langSalvo = localStorage.getItem(LANG_KEY); }catch(e){}
+if(langSalvo !== 'en' && langSalvo !== 'pt-BR') mostrarPicker();
 </script>
 <script>
   /* revelação ao rolar — só marca elementos que já existem; questões dinâmicas nascem visíveis */
@@ -765,10 +1123,11 @@ updateSend();
         if(target===shown) return;
         if(!hasRaf){ shown=target; return; } /* sem rAF, valor final direto */
         var from=shown; shown=target; animating=true;
+        setTimeout(function(){ if(shown===target){ el.textContent=target+(pct?'%':''); animating=false; } }, 820);
         el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
         var t0=performance.now(), dur=650;
         (function step(now){
-          var k=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-k,3);
+          var k=Math.max(0,Math.min(1,(now-t0)/dur)), e=1-Math.pow(1-k,3);
           el.textContent=Math.round(from+(target-from)*e)+(pct?'%':'');
           if(k<1) raf(step);
           else { el.textContent=target+(pct?'%':''); animating=false; }
@@ -779,7 +1138,7 @@ updateSend();
     /* poeira de giz flutuando (canvas leve, pausa fora da aba) */
     var cv=document.createElement('canvas'); cv.id='chalk-dust'; cv.setAttribute('aria-hidden','true');
     document.body.appendChild(cv);
-    var ctx=cv.getContext&&cv.getContext('2d'), W=0,H=0, parts=[], last=0;
+    var ctx=null; try{ ctx=cv.getContext&&cv.getContext('2d'); }catch(e){} var W=0,H=0, parts=[], last=0;
     if(!ctx) return;
     function size(){ W=cv.width=innerWidth; H=cv.height=innerHeight; }
     size(); addEventListener('resize',size);

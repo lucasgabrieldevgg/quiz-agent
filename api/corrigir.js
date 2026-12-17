@@ -3,7 +3,7 @@ function jsonFromText(text) {
   try { return JSON.parse(clean); } catch {}
   const match = clean.match(/\{[\s\S]*\}/);
   if (match) return JSON.parse(match[0]);
-  throw new Error('A IA não retornou JSON válido.');
+  throw new Error('AI did not return valid JSON / A IA não retornou JSON válido.');
 }
 
 function getConfig() {
@@ -25,7 +25,7 @@ async function callAI({ apiKey, baseUrl, models, messages, max_tokens, temperatu
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${apiKey}`,
         'HTTP-Referer': process.env.APP_URL || 'https://quiz-agent-sigma.vercel.app',
-        'X-Title': 'Agente IA de Quiz'
+        'X-Title': 'Quiz AI Agent'
       },
       body: JSON.stringify({ model, messages, temperature, max_tokens, response_format: { type: 'json_object' } })
     });
@@ -65,16 +65,21 @@ function limiteEstourado(req){
 }
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST.' });
-  if (limiteEstourado(req)) return res.status(429).json({ error: 'Você bateu o limite diário de IA (40 usos/dia por pessoa) — volta amanhã! 💙' });
+  const lang = (req.body || {}).lang === 'pt-BR' ? 'pt-BR' : 'en';
+  const MSG = {
+    en: { limit:'You hit the daily AI limit (40 uses/day per person) — come back tomorrow! 💙', needQuestion:'Field questao.enunciado is required.', emptyAnswer:'Empty student answer.', noKey:'AI not configured. Set AI_API_KEY on Vercel.', fail:'Failed to grade with AI.' },
+    'pt-BR': { limit:'Você bateu o limite diário de IA (40 usos/dia por pessoa) — volta amanhã! 💙', needQuestion:'Campo questao.enunciado é obrigatório.', emptyAnswer:'Resposta do aluno vazia.', noKey:'IA não configurada. Defina AI_API_KEY na Vercel.', fail:'Falha ao corrigir com IA.' }
+  }[lang];
+  if (limiteEstourado(req)) return res.status(429).json({ error: MSG.limit });
 
   const { questao, respostaAluno } = req.body || {};
-  if (!questao?.enunciado) return res.status(400).json({ error: 'Campo questao.enunciado é obrigatório.' });
-  if (!String(respostaAluno || '').trim()) return res.status(400).json({ error: 'Resposta do aluno vazia.' });
+  if (!questao?.enunciado) return res.status(400).json({ error: MSG.needQuestion });
+  if (!String(respostaAluno || '').trim()) return res.status(400).json({ error: MSG.emptyAnswer });
 
   const { apiKey, baseUrl, models } = getConfig();
-  if (!apiKey) return res.status(500).json({ error: 'IA não configurada. Defina AI_API_KEY na Vercel.' });
+  if (!apiKey) return res.status(500).json({ error: MSG.noKey });
 
-  const messages = [
+  const messages = lang === 'pt-BR' ? [
     { role: 'system', content: 'Você é um agente corretor de quizzes. Corrija respostas abertas em português do Brasil. Aceite respostas equivalentes, variações de notação e pequenos erros de formatação. Seja justo, mas não aceite resposta conceitualmente errada. Retorne APENAS JSON válido.' },
     { role: 'user', content: `Corrija a resposta do aluno.
 Categoria: ${questao.categoria || 'não informada'}
@@ -84,6 +89,16 @@ Resposta do aluno: ${respostaAluno}
 
 Formato obrigatório:
 {"correta":true,"nota":0,"resumo":"frase curta","explicacao":"explicação didática curta","respostaCorreta":"resposta ideal"}` }
+  ] : [
+    { role: 'system', content: 'You are a quiz-grading agent. Grade open-ended answers in English. Accept equivalent answers, notation variations and small formatting slips. Be fair, but do not accept a conceptually wrong answer. Return ONLY valid JSON.' },
+    { role: 'user', content: `Grade the student answer.
+Category: ${questao.categoria || 'not given'}
+Question: ${questao.enunciado}
+Expected answer/criteria: ${questao.respostaEsperada || 'not given'}
+Student answer: ${respostaAluno}
+
+Required format:
+{"correta":true,"nota":0,"resumo":"short sentence in English","explicacao":"short teaching explanation in English","respostaCorreta":"ideal answer"}` }
   ];
 
   try {
@@ -98,6 +113,6 @@ Formato obrigatório:
       respostaCorreta: parsed.respostaCorreta || questao.respostaEsperada || ''
     });
   } catch (err) {
-    return res.status(500).json({ error: 'Falha ao corrigir com IA.', detail: String(err?.message || err) });
+    return res.status(500).json({ error: MSG.fail, detail: String(err?.message || err) });
   }
 }

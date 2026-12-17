@@ -1,4 +1,15 @@
-# Quiz Agent
+<p align="center"><img src="assets/logo.svg" width="96" height="96" alt="Quiz on the Chalkboard logo — a green chalkboard with a wooden frame and a chalk question mark"></p>
+
+<h1 align="center">Quiz on the Chalkboard</h1>
+
+<p align="center">
+  <a href="https://github.com/lucsdevgg/quiz-agent/actions/workflows/ci.yml"><img src="https://github.com/lucsdevgg/quiz-agent/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-243b32" alt="MIT license"></a>
+  <a href="https://quiz-agent-sigma.vercel.app"><img src="https://img.shields.io/badge/live%20demo-quiz--agent--sigma.vercel.app-ffd95e" alt="Live demo"></a>
+  <img src="https://img.shields.io/badge/languages-English%20%C2%B7%20Portugu%C3%AAs%20(BR)-7a5230" alt="English and Brazilian Portuguese">
+</p>
+
+<p align="center"><img src="docs/screenshot.png" alt="Quiz on the Chalkboard: chalkboard panels, the AI asks headline, quiz form, score strip and open-ended question cards" width="860"></p>
 
 > AI quiz agent with no preset options — it works like a real agent:
 
@@ -10,7 +21,14 @@
 
 **Live demo:** https://quiz-agent-sigma.vercel.app — free, no account. If the AI is down, the built-in local math grader keeps the class going.
 
-[Leia em Portugues](README.pt-BR.md)
+[Leia em Português](README.pt-BR.md)
+
+## What's new in v1.3
+
+- **English by default, Português (BR) complete**: a chalkboard language picker on first visit (English pre-selected, closing keeps English), a language button in the header with instant switching, and the choice saved in `quiz-agent-lang`
+- **The AI follows the interface language**: generated quizzes, grading and chat answers come back in the language you picked
+- **Redesign, same chalkboard soul**: header with brand + language, score strip, responsive from phone to desktop, everything inside the visible area, no sound inside the app
+- **147 checks** in the suite, including i18n (zero Portuguese strings visible in English mode) and a mocked-AI smoke test (generate → answer → grade → chat)
 
 ## What's new in v1.2
 
@@ -22,7 +40,7 @@
 
 ## The look (no AI-slop)
 
-Chalkboard classroom: green board, wooden frame, handwritten chalk (Caveat) on Atkinson Hyperlegible body. Zero gradients, zero glassmorphism, zero purple. The audit lives in `tests/suite.cjs` (92 checks) — visual tells are regression-tested.
+Chalkboard classroom: green board, wooden frame, handwritten chalk (Caveat) on Atkinson Hyperlegible body. Zero gradients, zero glassmorphism, zero purple. The audit lives in `tests/suite.cjs` (147 checks) — visual tells are regression-tested.
 
 ## Files
 
@@ -32,6 +50,8 @@ Chalkboard classroom: green board, wooden frame, handwritten chalk (Caveat) on A
 - `api/chat.js` — study chat (attachments + research mode)
 - `api/ia.js` — optional generic endpoint
 - `vercel.json` — Vercel configuration
+- `assets/logo.svg` — chalkboard logo
+- `docs/screenshot.png` — README screenshot
 
 ## Chosen AI
 
@@ -80,7 +100,7 @@ Vercel tokens and AI keys must live only in environment variables or the Vercel 
 
 ```bash
 npm ci
-npm test   # jsdom suite: quiz/chat flow, local math grader, anti-slop and anti-secret guards
+npm test   # jsdom suite: quiz/chat flow, local math grader, i18n, mocked-AI smoke, anti-slop and anti-secret guards
 ```
 
 ## License

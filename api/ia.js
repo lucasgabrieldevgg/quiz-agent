@@ -16,16 +16,22 @@ function limiteEstourado(req){
 }
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST.' });
-  if (limiteEstourado(req)) return res.status(429).json({ error: 'Você bateu o limite diário de IA (40 usos/dia por pessoa) — volta amanhã! 💙' });
+  if (limiteEstourado(req)) return res.status(429).json({ error: (req.body || {}).lang === 'pt-BR' ? 'Você bateu o limite diário de IA (40 usos/dia por pessoa) — volta amanhã! 💙' : 'You hit the daily AI limit (40 uses/day per person) — come back tomorrow! 💙' });
 
   const apiKey = process.env.AI_API_KEY || process.env.OPENROUTER_API_KEY || process.env.CHATANYWHERE_API_KEY;
   const baseUrl = (process.env.AI_BASE_URL || (process.env.CHATANYWHERE_API_KEY ? 'https://api.chatanywhere.tech/v1' : 'https://openrouter.ai/api/v1')).replace(/\/$/, '');
   const model = process.env.AI_MODEL || (baseUrl.includes('openrouter') ? 'google/gemma-4-31b-it:free' : 'gpt-4o-mini');
 
-  if (!apiKey) return res.status(500).json({ error: 'Defina AI_API_KEY na Vercel.' });
+  if (!apiKey) return res.status(500).json({ error: lang === 'pt-BR' ? 'Defina AI_API_KEY na Vercel.' : 'Set AI_API_KEY on Vercel.' });
 
   const { mensagem, pergunta, respostaAluno, resultado } = req.body || {};
-  const prompt = mensagem || `Explique em português, de forma curta e didática. Pergunta: ${pergunta || ''}. Resposta do aluno: ${respostaAluno || ''}. Resultado: ${resultado || ''}.`;
+  const lang = (req.body || {}).lang === 'pt-BR' ? 'pt-BR' : 'en';
+  const prompt = mensagem || (lang === 'pt-BR'
+    ? `Explique em português, de forma curta e didática. Pergunta: ${pergunta || ''}. Resposta do aluno: ${respostaAluno || ''}. Resultado: ${resultado || ''}.`
+    : `Explain in English, briefly and clearly. Question: ${pergunta || ''}. Student answer: ${respostaAluno || ''}. Result: ${resultado || ''}.`);
+  const systemTutor = lang === 'pt-BR'
+    ? 'Você é um tutor educacional claro, gentil e objetivo. Fale em português do Brasil.'
+    : 'You are a clear, kind and objective educational tutor. Speak in English.';
 
   try {
     const r = await fetch(`${baseUrl}/chat/completions`, {
@@ -34,12 +40,12 @@ export default async function handler(req, res) {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${apiKey}`,
         'HTTP-Referer': process.env.APP_URL || 'https://vercel.app',
-        'X-Title': 'Agente IA de Quiz'
+        'X-Title': 'Quiz AI Agent'
       },
       body: JSON.stringify({
         model,
         messages: [
-          { role: 'system', content: 'Você é um tutor educacional claro, gentil e objetivo.' },
+          { role: 'system', content: systemTutor },
           { role: 'user', content: prompt }
         ],
         temperature: 0.3,
@@ -55,7 +61,7 @@ export default async function handler(req, res) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ model: 'openai', messages: [
-            { role: 'system', content: 'Você é um tutor educacional claro, gentil e objetivo.' },
+            { role: 'system', content: systemTutor },
             { role: 'user', content: prompt }
           ], temperature: 0.3, max_tokens: 400 })
         });
@@ -66,6 +72,6 @@ export default async function handler(req, res) {
     }
     return res.status(200).json({ texto: data.choices?.[0]?.message?.content || 'Sem resposta.' });
   } catch (err) {
-    return res.status(500).json({ error: 'Falha ao chamar a IA.', detail: String(err?.message || err) });
+    return res.status(500).json({ error: lang === 'pt-BR' ? 'Falha ao chamar a IA.' : 'Failed to call the AI.', detail: String(err?.message || err) });
   }
 }

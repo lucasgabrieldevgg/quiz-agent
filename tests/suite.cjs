@@ -20,7 +20,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function carregar(seeds) {
   const dom = new JSDOM(htmlSemScript, { url: 'http://localhost/', runScripts: 'outside-only' });
-  for (const [k, v] of Object.entries(seeds || {})) dom.window.localStorage.setItem(k, v);
+  // suíte histórica roda em pt-BR (idioma salvo); seeds['quiz-agent-lang']=null simula 1ª visita
+  const todos = { 'quiz-agent-lang': 'pt-BR', ...(seeds || {}) };
+  for (const [k, v] of Object.entries(todos)) { if (v !== null) dom.window.localStorage.setItem(k, v); }
   dom.window.eval(scripts + `
     ;globalThis.__Q = { get chatMessages(){ return chatMessages; }, set chatMessages(v){ chatMessages = v; }, renderMessages };`);
   return dom;
@@ -180,6 +182,7 @@ function carregar(seeds) {
     await sleep(60);
     ok(capturado && capturado.categoria === 'tabuada do 7', 'gerar envia a categoria digitada');
     ok(capturado && capturado.pesquisar === true, 'checkbox 🌐 vai no payload');
+    ok(capturado && capturado.lang === 'pt-BR', 'gerar envia lang=pt-BR (prompt segue a interface)');
     ok(w.localStorage.getItem('aiLastCategoria') === 'tabuada do 7', 'categoria salva pra próxima visita');
     ok(d.querySelectorAll('#quiz .card').length === 1, 'quiz renderizou');
   }
@@ -259,6 +262,9 @@ function carregar(seeds) {
     ok(/rel="icon"/.test(html) && /viewBox='0 0 40 40'/.test(html) && !/🧑‍🏫/.test(html.split('</head>')[0]), 'favicon é logo SVG da lousa (sem emoji)');
     ok(!/ghp_[A-Za-z0-9]{20,}|sk-or-v1-|sk-ant-|AIzaSy|vcp_[A-Za-z0-9]{20,}/.test(html), 'zero segredo no index.html');
     ok(fs.existsSync(path.join(__dirname, '..', 'LICENSE')), 'LICENSE MIT presente');
+    ok(!/<audio|AudioContext|new Audio\(/.test(html), 'zero som dentro do app (sem <audio>/WebAudio)');
+    ok(/id="langBtn"/.test(html) && !/\.langbtn\{[^}]*position:absolute/.test(html), 'botão de idioma no header em fluxo normal (nunca absoluto)');
+    ok(/quiz-agent-lang/.test(html), 'persistência quiz-agent-lang presente');
   }
 
   console.log('— BACKEND SERVERLESS (leitura, sem rede) —');
@@ -280,6 +286,157 @@ function carregar(seeds) {
     ok(/NUNCA use markdown de programador/.test(chatSrc) && /Termine SEMPRE o pensamento/.test(chatSrc), 'api/chat: formato WhatsApp + anti-corte no system');
     ok(!/Luke/.test(chatSrc), 'api/chat: zero exemplo "Luke"');
     ok(chatSrc.includes('learnflow'), 'api/chat: indica o Learnflow pra quem quer estudar melhor');
+  }
+
+
+  console.log('— 🌍 I18N: PICKER NA PRIMEIRA ABERTURA —');
+  {
+    const dom = carregar({ 'quiz-agent-lang': null });
+    const w = dom.window, d = w.document;
+    ok(!d.getElementById('langPicker').hidden, 'sem idioma salvo: picker aparece');
+    const radios = [...d.querySelectorAll('input[name="pickerLang"]')];
+    ok(radios.length === 2 && radios[0].value === 'en' && radios[0].checked, 'English pré-selecionado');
+    ok(radios[1].value === 'pt-BR' && d.body.textContent.includes('Português (BR)'), 'opção Português (BR) presente');
+    ok(d.querySelector('.picker').getAttribute('role') === 'dialog' && d.querySelector('.picker').getAttribute('aria-modal') === 'true', 'picker é dialog modal acessível (role/aria-modal)');
+    ok(d.documentElement.lang === 'en', 'html lang=en no padrão');
+    ok(d.title.includes('Quiz on the Chalkboard'), 'título em inglês no padrão');
+    // fechar = English (e persiste)
+    d.getElementById('pickerClose').click();
+    ok(d.getElementById('langPicker').hidden, 'fechar esconde o picker');
+    ok(w.localStorage.getItem('quiz-agent-lang') === 'en', 'fechar persiste English');
+    ok(d.documentElement.lang === 'en' && d.getElementById('generateBtn').textContent.includes('Generate quiz'), 'interface segue em inglês após fechar');
+  }
+  {
+    const dom = carregar({ 'quiz-agent-lang': null });
+    const w = dom.window, d = w.document;
+    const radioPt = d.querySelector('input[name="pickerLang"][value="pt-BR"]');
+    radioPt.checked = true;
+    radioPt.dispatchEvent(new w.Event('change', { bubbles: true }));
+    ok(d.getElementById('pickerContinue').textContent === 'Continuar', 'prévia do picker troca o botão pra Continuar');
+    d.getElementById('pickerContinue').click();
+    ok(w.localStorage.getItem('quiz-agent-lang') === 'pt-BR', 'escolher Português persiste pt-BR');
+    ok(d.documentElement.lang === 'pt-BR' && d.title.includes('Quiz na Lousa'), 'html lang e título acompanham pt-BR');
+    ok(d.getElementById('generateBtn').textContent.includes('Gerar quiz'), 'interface inteira em pt-BR');
+    ok(d.getElementById('langBtn').getAttribute('aria-label') === 'Mudar idioma', 'aria do botão de idioma em pt-BR');
+  }
+  {
+    const dom = carregar({ 'quiz-agent-lang': 'en' });
+    ok(dom.window.document.getElementById('langPicker').hidden, 'com idioma salvo: picker NÃO aparece');
+  }
+
+  console.log('— 🌍 I18N: TROCA IMEDIATA NO HEADER + ZERO PT EM EN —');
+  {
+    const dom = carregar({ 'quiz-agent-lang': 'en' });
+    const w = dom.window, d = w.document;
+    d.getElementById('mathDemo').click();
+    ok(d.querySelector('#quiz .card .q').textContent.includes('positive divisors'), 'demo local em inglês');
+    w.checkOne('q4'); // sem resposta -> aviso em EN
+    ok(d.getElementById('fb-q4').textContent.includes('Type an answer'), 'aviso de resposta vazia em inglês');
+    d.getElementById('ans-q4').value = '8x';
+    w.checkOne('q4'); await sleep(80);
+    ok(d.getElementById('fb-q4').textContent.includes('Correct'), 'feedback de acerto em inglês (corretor local)');
+    ok(d.getElementById('messages').textContent.includes('teacher on duty'), 'saudação do chat em inglês');
+    // zero string PT visível em EN (fora picker/menu, onde os nomes dos idiomas são bilíngues por design)
+    const clone = d.body.cloneNode(true);
+    clone.querySelector('#langPicker')?.remove();
+    clone.querySelector('#langMenu')?.remove();
+    clone.querySelectorAll('script').forEach(el => el.remove());
+    const visivel = clone.textContent;
+    const ptVazado = ['Gerar quiz','Categoria','Conversar com','professora de plantão','Aguardando','Limpar','questões','aproveitamento','Enviar','memória','Corrigir','Dica','respondidas','certas','Histórico','Personalizar','Anexar','Pesquisar na web','divisores positivos','primo ou composto']
+      .filter(trecho => visivel.includes(trecho));
+    ok(ptVazado.length === 0, 'zero string PT visível em EN' + (ptVazado.length ? ' (vazou: ' + ptVazado.join(', ') + ')' : ''));
+    const ariaPt = [...d.querySelectorAll('[aria-label]')].map(el => el.getAttribute('aria-label'))
+      .filter(a => /questão|idioma|Conversa|Mensagem|Anexar|Pontuação/.test(a));
+    ok(ariaPt.length === 0, 'zero aria-label em PT no modo EN');
+    // troca imediata EN -> pt-BR pelo menu do header, sem perder a demo/resposta
+    d.getElementById('langBtn').click();
+    ok(!d.getElementById('langMenu').hidden && d.getElementById('langBtn').getAttribute('aria-expanded') === 'true', 'menu de idioma abre com aria-expanded');
+    d.querySelector('[data-lang-opt="pt-BR"]').click();
+    ok(d.documentElement.lang === 'pt-BR' && w.localStorage.getItem('quiz-agent-lang') === 'pt-BR', 'troca imediata persiste pt-BR');
+    ok(d.querySelector('#quiz .card .q').textContent.includes('divisores positivos'), 'demo troca de idioma junto');
+    ok(d.getElementById('ans-q4').value === '8x', 'resposta digitada sobrevive à troca de idioma');
+    ok(d.getElementById('okCount').textContent === '1', 'placar sobrevive à troca de idioma');
+    ok(d.getElementById('tabChat').textContent.includes('Conversar'), 'abas em pt-BR após a troca');
+    // e de volta pra EN
+    d.getElementById('langBtn').click();
+    d.querySelector('[data-lang-opt="en"]').click();
+    ok(d.documentElement.lang === 'en' && d.getElementById('tabChat').textContent.includes('Chat with AI'), 'volta pra EN na hora');
+  }
+
+  console.log('— 🧪 SMOKE COM MOCK DA IA (gerar/responder/corrigir/chat, sem chave real) —');
+  {
+    const dom = carregar({ 'quiz-agent-lang': 'en' });
+    const w = dom.window, d = w.document;
+    const chamadas = [];
+    w.fetch = async (url, opt) => {
+      const body = JSON.parse(opt.body);
+      chamadas.push({ url, body });
+      if (url === '/api/quiz') return { ok: true, json: async () => ({ fonte: 'ia', modelo: 'mock/x', questoes: [{ id: 'q1', categoria: 'Geography', enunciado: 'What is the capital of France?', respostaEsperada: 'Paris', dica: 'City of light.' }] }) };
+      if (url === '/api/corrigir') return { ok: true, json: async () => ({ correta: true, resumo: 'Exactly right.', explicacao: 'Paris is the capital of France.', respostaCorreta: 'Paris' }) };
+      if (url === '/api/chat') return { ok: true, json: async () => ({ texto: 'Paris is the capital of France.' }) };
+      throw new Error('url inesperada ' + url);
+    };
+    d.getElementById('categoria').value = 'geography';
+    d.getElementById('agentForm').dispatchEvent(new w.Event('submit', { cancelable: true }));
+    await sleep(80);
+    ok(d.querySelectorAll('#quiz .card').length === 1, 'smoke: quiz gerado renderizou');
+    ok(chamadas[0].body.lang === 'en', 'smoke: gerar leva lang=en');
+    d.getElementById('ans-q1').value = 'Paris';
+    w.checkOne('q1'); await sleep(80);
+    ok(d.getElementById('fb-q1').classList.contains('ok') && d.getElementById('fb-q1').textContent.includes('Correct'), 'smoke: correção aprova e mostra em EN');
+    ok(chamadas[1].body.lang === 'en', 'smoke: corrigir leva lang=en');
+    d.getElementById('tabChat').click();
+    d.getElementById('chatInput').value = 'What is the capital of France?';
+    d.getElementById('chatForm').dispatchEvent(new w.Event('submit', { cancelable: true }));
+    await sleep(80);
+    const msgs = d.querySelectorAll('.msg');
+    ok(msgs.length === 2 && msgs[1].textContent.includes('Paris is the capital'), 'smoke: chat respondeu');
+    ok(chamadas[2].body.lang === 'en', 'smoke: chat leva lang=en');
+  }
+
+  console.log('— 🧪 BACKEND: PROMPTS SEGUEM O IDIOMA (handlers com fetch mockado) —');
+  {
+    const importar = async (arquivo) => {
+      const src = fs.readFileSync(path.join(__dirname, '..', 'api', arquivo), 'utf8');
+      return (await import('data:text/javascript,' + encodeURIComponent(src))).default;
+    };
+    const rodar = async (handler, body, respostaIA) => {
+      const prompts = [];
+      const fetchOriginal = global.fetch;
+      global.fetch = async (url, opt) => {
+        prompts.push(JSON.parse(opt.body).messages);
+        return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: respostaIA } }] }) };
+      };
+      process.env.AI_API_KEY = 'chave-de-teste-mock';
+      let status = 0, payload = null;
+      const res = { status(c) { status = c; return this; }, json(o) { payload = o; return this; } };
+      try { await handler({ method: 'POST', headers: {}, body }, res); }
+      finally { global.fetch = fetchOriginal; delete process.env.AI_API_KEY; }
+      return { status, payload, system: prompts[0]?.[0]?.content || '', user: prompts[0]?.[1]?.content || '' };
+    };
+    const quizH = await importar('quiz.js');
+    let r = await rodar(quizH, { categoria: 'geography', quantidade: 1, nivel: 'easy', lang: 'en' },
+      JSON.stringify({ titulo: 'Geo', questoes: [{ id: 'q1', categoria: 'Capitals', enunciado: 'Capital of France?', respostaEsperada: 'Paris', dica: 'Light.' }] }));
+    ok(r.status === 200 && r.payload.questoes[0].enunciado.includes('Capital'), 'api/quiz EN: gera e devolve questões');
+    ok(/writing in English/.test(r.system) && /Create a quiz/.test(r.user), 'api/quiz EN: prompt em inglês');
+    r = await rodar(quizH, { categoria: 'geografia', quantidade: 1, nivel: 'easy', lang: 'pt-BR' },
+      JSON.stringify({ titulo: 'Geo', questoes: [{ id: 'q1', categoria: 'Capitais', enunciado: 'Capital da França?', respostaEsperada: 'Paris', dica: 'Luz.' }] }));
+    ok(/português do Brasil/.test(r.system) && /Crie um quiz/.test(r.user) && /Nível: fácil/.test(r.user), 'api/quiz pt-BR: prompt em português (nível traduzido)');
+    const corrigirH = await importar('corrigir.js');
+    r = await rodar(corrigirH, { questao: { enunciado: 'Capital of France?', respostaEsperada: 'Paris' }, respostaAluno: 'Paris', lang: 'en' },
+      JSON.stringify({ correta: true, nota: 100, resumo: 'Right.', explicacao: 'Yes.', respostaCorreta: 'Paris' }));
+    ok(r.payload.correta === true && /Grade open-ended answers in English/.test(r.system), 'api/corrigir EN: prompt em inglês e corrige');
+    r = await rodar(corrigirH, { questao: { enunciado: 'Capital da França?', respostaEsperada: 'Paris' }, respostaAluno: 'Paris', lang: 'pt-BR' },
+      JSON.stringify({ correta: true, nota: 100, resumo: 'Certo.', explicacao: 'Sim.', respostaCorreta: 'Paris' }));
+    ok(/Corrija respostas abertas em português/.test(r.system), 'api/corrigir pt-BR: prompt em português');
+    const chatH = await importar('chat.js');
+    r = await rodar(chatH, { mensagens: [{ role: 'user', content: 'hi' }], lang: 'en' }, 'Hello!');
+    ok(r.payload.texto === 'Hello!' && /Speak in English/.test(r.system) && /NEVER use programmer markdown/.test(r.system), 'api/chat EN: system em inglês com as mesmas regras');
+    r = await rodar(chatH, { mensagens: [{ role: 'user', content: 'oi' }], lang: 'pt-BR' }, 'Olá!');
+    ok(/Fale em português do Brasil/.test(r.system), 'api/chat pt-BR: system em português');
+    const iaH = await importar('ia.js');
+    r = await rodar(iaH, { pergunta: 'Capital of France?', respostaAluno: 'Paris', lang: 'en' }, 'Paris.');
+    ok(/Speak in English/.test(r.system) && /Explain in English/.test(r.user), 'api/ia EN: tutor em inglês');
   }
 
   console.log(`\n═══ RESULTADO: ${pass} ✓ · ${fail} ✗ ═══`);

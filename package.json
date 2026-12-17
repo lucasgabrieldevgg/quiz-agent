@@ -1,13 +1,18 @@
 {
   "name": "quiz-agent",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "private": true,
-  "description": "Quiz na Lousa — agente de estudos: IA gera questões abertas, corrige respostas livres e conversa; com corretor local de matemática quando a IA cai",
+  "description": "Quiz on the Chalkboard — AI study agent: generates open-ended questions, grades free-text answers and chats, in English or Brazilian Portuguese, with a local math grader when the AI is down",
   "scripts": {
     "test": "node tests/suite.cjs"
   },
   "devDependencies": {
     "jsdom": "^24.1.3"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "homepage": "https://quiz-agent-sigma.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lucsdevgg/quiz-agent.git"
+  }
 }
