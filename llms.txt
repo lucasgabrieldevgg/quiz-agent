@@ -1,0 +1,7 @@
+# Quiz na Lousa
+
+> Agente de estudos: quiz gerado por IA numa lousa, progresso salvo no navegador.
+
+- Site: https://quiz-agent-lucsdevgg.vercel.app
+- Source: https://github.com/lucsdevgg/quiz-agent
+- Privacy: https://quiz-agent-lucsdevgg.vercel.app/privacy.html

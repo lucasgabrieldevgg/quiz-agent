@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://quiz-agent-lucsdevgg.vercel.app/sitemap.xml
